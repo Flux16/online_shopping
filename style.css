@@ -1,0 +1,411 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 30px 15px;
+    background-color: #eef3f5;
+    color: #24323d;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 950px;
+    margin: 0 auto;
+    padding: 25px;
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+}
+
+h1 {
+    margin: 0;
+    color: #0b5f66;
+}
+
+h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    color: #0b5f66;
+}
+
+.subtitle {
+    margin-top: 5px;
+    color: #5a6b78;
+}
+
+.panel {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #d5e0e5;
+}
+
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+button {
+    padding: 8px 14px;
+    background-color: #0b5f66;
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #09484d;
+}
+
+button.secondary {
+    background-color: #5a6b78;
+}
+
+button.secondary:hover {
+    background-color: #46545f;
+}
+
+button.danger {
+    background-color: #a63434;
+}
+
+button.danger:hover {
+    background-color: #852828;
+}
+
+button.active {
+    background-color: #063a3e;
+    outline: 2px solid #7fc4c9;
+    outline-offset: 1px;
+}
+
+.fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin: 12px 0;
+}
+
+.fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 14px;
+    color: #3d4d59;
+}
+
+input {
+    padding: 8px 10px;
+    border: 1px solid #b9c8d1;
+    border-radius: 6px;
+    font-size: 14px;
+    width: 180px;
+}
+
+input:focus {
+    outline: 2px solid #7fc4c9;
+    border-color: #0b5f66;
+}
+
+#counter {
+    margin: 10px 0;
+    font-weight: bold;
+}
+
+.message {
+    min-height: 20px;
+    margin: 8px 0;
+    color: #a63434;
+    font-weight: bold;
+}
+
+.message.ok {
+    color: #0b6b3a;
+}
+
+.catalog {
+    border-top: 1px solid #d5e0e5;
+    padding-top: 10px;
+    white-space: pre-line;
+    line-height: 1.9;
+}
+
+.product-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid #e4ecef;
+}
+
+.product-row .name {
+    flex: 1 1 180px;
+    font-weight: bold;
+}
+
+.product-row .category {
+    flex: 0 1 120px;
+    color: #5a6b78;
+}
+
+.product-row .price {
+    flex: 0 1 110px;
+    text-align: right;
+}
+
+.product-row button {
+    padding: 5px 10px;
+    font-size: 13px;
+}
+
+.empty {
+    padding: 12px 0;
+    color: #5a6b78;
+}
+
+.details {
+    margin: 10px 0;
+    padding: 14px;
+    background-color: #f4f8f9;
+    border: 1px solid #d5e0e5;
+    border-radius: 8px;
+    white-space: pre-line;
+    line-height: 1.7;
+}
+
+.cart-list {
+    border-top: 1px solid #d5e0e5;
+    padding-top: 10px;
+    white-space: pre-line;
+    line-height: 1.9;
+}
+
+.cart-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1px solid #e4ecef;
+}
+
+.cart-row .cart-name {
+    flex: 1 1 170px;
+    font-weight: bold;
+}
+
+.cart-row .cart-price {
+    flex: 0 1 210px;
+    text-align: right;
+}
+
+.cart-row button {
+    padding: 4px 10px;
+    font-size: 13px;
+}
+
+.cart-summary {
+    margin: 14px 0;
+    font-size: 17px;
+    font-weight: bold;
+}
+
+#cart-total {
+    color: #0b5f66;
+}
+
+.cart-actions {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed #cbd9df;
+}
+
+/* ---------- v3.0: разделы, кабинет, оформление, JSON ---------- */
+
+[hidden] {
+    display: none !important;
+}
+
+h3 {
+    margin: 0 0 10px;
+    font-size: 17px;
+    color: #0b5f66;
+}
+
+.nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 18px 0 8px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #d5e0e5;
+}
+
+.nav-btn {
+    background-color: #dbe7ea;
+    color: #24444a;
+}
+
+.nav-btn:hover {
+    background-color: #c5d9dd;
+}
+
+.nav-btn.active {
+    background-color: #0b5f66;
+    color: #ffffff;
+    outline: 2px solid #7fc4c9;
+    outline-offset: 1px;
+}
+
+button:disabled {
+    background-color: #c7d1d6;
+    color: #6c7b84;
+    cursor: not-allowed;
+}
+
+.view {
+    display: none;
+}
+
+.view.active {
+    display: block;
+}
+
+.hint {
+    color: #5a6b78;
+    font-size: 14px;
+}
+
+.auth-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+}
+
+.auth-form {
+    padding: 16px;
+    background-color: #f4f8f9;
+    border: 1px solid #d5e0e5;
+    border-radius: 8px;
+}
+
+.auth-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 10px 0;
+    font-size: 14px;
+    color: #3d4d59;
+}
+
+.auth-form input {
+    width: 100%;
+}
+
+.auth-form .message {
+    margin-bottom: 0;
+}
+
+.checkout {
+    margin-top: 20px;
+    padding: 18px;
+    background-color: #f4f8f9;
+    border: 1px solid #b9c8d1;
+    border-radius: 10px;
+}
+
+.payment {
+    margin: 14px 0;
+    padding: 10px 12px;
+    border: 1px solid #b9c8d1;
+    border-radius: 8px;
+}
+
+.payment legend {
+    padding: 0 5px;
+    font-weight: bold;
+    color: #3d4d59;
+}
+
+.payment label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: 18px;
+    font-size: 15px;
+}
+
+.payment input {
+    width: auto;
+}
+
+.success {
+    margin-top: 18px;
+    padding: 16px;
+    background-color: #e7f5ec;
+    border: 1px solid #9bcfae;
+    border-radius: 8px;
+    color: #0b6b3a;
+    font-weight: bold;
+    white-space: pre-line;
+    line-height: 1.7;
+}
+
+.orders-list {
+    margin-top: 12px;
+}
+
+.order-card {
+    margin-bottom: 14px;
+    padding: 14px;
+    background-color: #f4f8f9;
+    border: 1px solid #d5e0e5;
+    border-radius: 8px;
+}
+
+.order-card h3 {
+    margin-bottom: 8px;
+}
+
+.order-card p {
+    margin: 6px 0;
+    font-size: 14px;
+}
+
+.order-items {
+    padding: 8px 0;
+    white-space: pre-line;
+    line-height: 1.7;
+}
+
+.json-panel {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px dashed #cbd9df;
+}
+
+.json-panel pre {
+    max-height: 320px;
+    overflow: auto;
+    padding: 12px;
+    background-color: #24323d;
+    color: #e8f1f3;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+    .auth-grid {
+        grid-template-columns: 1fr;
+    }
+}
