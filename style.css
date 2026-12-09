@@ -228,8 +228,6 @@ input:focus {
     border-top: 1px dashed #cbd9df;
 }
 
-/* ---------- v3.0: разделы, кабинет, оформление, JSON ---------- */
-
 [hidden] {
     display: none !important;
 }

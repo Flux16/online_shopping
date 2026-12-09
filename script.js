@@ -1,5 +1,3 @@
-// Online Shopping v3.0. Каталог и корзина из ТЗ №1–2 сохранены.
-// Каталог — единый источник цен и названий. Корзина и заказы хранятся отдельно.
 const STORAGE_PROFILE = "os_profile";
 const STORAGE_CART = "os_cart";
 const STORAGE_ORDERS = "os_orders";
@@ -93,8 +91,6 @@ function setMessage(element, text, isError) {
 function setStorageMessage(text, isError) {
     setMessage(storageMessageElement, text, isError);
 }
-
-// ---------- localStorage + JSON ----------
 
 function loadJSON(key, fallback) {
     try {
@@ -216,7 +212,6 @@ function loadSavedData() {
         orders = [];
     }
 
-    // Учебный вход после перезагрузки всегда сброшен.
     isLoggedIn = false;
 }
 
@@ -248,8 +243,6 @@ function downloadJson() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 }
-
-// ---------- Каталог из ТЗ №2 ----------
 
 function showProducts(list) {
     let text = "";
@@ -407,8 +400,6 @@ function resetFilters() {
     updateCatalog();
 }
 
-// ---------- Корзина из ТЗ №2 ----------
-
 function findCartIndex(productId) {
     for (let i = 0; i < cart.length; i++) {
         if (cart[i].productId === productId) {
@@ -522,8 +513,6 @@ function clearCart() {
     updateCart();
     setMessage(cartMessageElement, "Корзина очищена. Каталог и фильтры не изменены.", false);
 }
-
-// ---------- Учебный профиль ----------
 
 function currentUserOrders() {
     let result = [];
@@ -639,8 +628,6 @@ function handleLogout() {
     renderAccount();
     showView("account");
 }
-
-// ---------- Оформление заказа ----------
 
 function renderCheckoutPreview() {
     let text = "";
@@ -776,7 +763,6 @@ function handleCheckoutSubmit(event) {
     let newOrders = orders.slice();
     newOrders.push(order);
 
-    // Сначала сохраняем историю. При ошибке корзина остаётся нетронутой.
     if (!saveJSON(STORAGE_ORDERS, newOrders)) {
         setMessage(checkoutMessageElement, "Не удалось сохранить историю заказов. Корзина не очищена, заказ не создан.", true);
         return;
@@ -803,8 +789,6 @@ function backToCart() {
     setMessage(checkoutMessageElement, "", true);
     setMessage(cartMessageElement, "", true);
 }
-
-// ---------- История заказов ----------
 
 function formatOrderDate(value) {
     let date = new Date(value);
@@ -871,8 +855,6 @@ function renderOrders() {
     updateJsonPreview();
 }
 
-// ---------- Навигация по разделам ----------
-
 function showView(name) {
     if (name === "orders" && (!isLoggedIn || profile === null)) {
         setMessage(accountMessageElement, "История заказов доступна только после входа.", true);
@@ -901,8 +883,6 @@ function showView(name) {
 
     window.scrollTo(0, 0);
 }
-
-// ---------- Обработчики ----------
 
 let categoryButtons = document.querySelectorAll(".category-btn");
 
@@ -1033,8 +1013,6 @@ document.querySelector("#go-orders").addEventListener("click", function () {
     showView("orders");
 });
 document.querySelector("#download-json").addEventListener("click", downloadJson);
-
-// ---------- Запуск ----------
 
 loadSavedData();
 renderAccount();
