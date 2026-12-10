@@ -3,10 +3,10 @@ User Account & Checkout
 
 СОСТАВ ПРОЕКТА
 - index.html — разделы «Каталог», «Корзина», «Личный кабинет», «История заказов».
-- style.css — оформление каталога, форм, кабинета, заказов и JSON-панели.
+- style.css — оформление каталога, форм, кабинета и заказов.
 - script.js — каталог ТЗ №1–2, корзина, учебный профиль, оформление заказа,
   история, localStorage и работа с JSON.
-- products.json — JSON-копия исходного каталога из 9 товаров для следующего этапа.
+- products.json — список товаров в формате JSON: 9 позиций с полями id, name, category, price.
 - screenshot_1_catalog.png — каталог с 9 товарами.
 - screenshot_2_account.png — учебный личный кабинет.
 - screenshot_3_checkout_error.png — форма оформления с ошибкой ввода.
@@ -43,10 +43,8 @@ User Account & Checkout
 Application → Local Storage.
 
 JSON
-- В нижней части истории заказов есть панель «JSON состояния»:
-  профиль, корзина, заказы и каталог в формате JSON.
-- Кнопка «Скачать JSON» сохраняет файл online_shopping_state.json.
-- products.json содержит те же 9 товаров и предназначен для этапа №4
+- products.json содержит список товаров в формате JSON: 9 позиций
+  с полями id, name, category, price. Файл предназначен для этапа №4
   (HTTP / REST / Fetch). Во время работы страницы каталог берётся из script.js,
   поэтому исходный массив остаётся единым источником данных по ТЗ.
 - localStorage хранит данные как JSON-строки через JSON.stringify(),

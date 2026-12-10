@@ -385,23 +385,6 @@ button:disabled {
     line-height: 1.7;
 }
 
-.json-panel {
-    margin-top: 22px;
-    padding-top: 16px;
-    border-top: 1px dashed #cbd9df;
-}
-
-.json-panel pre {
-    max-height: 320px;
-    overflow: auto;
-    padding: 12px;
-    background-color: #24323d;
-    color: #e8f1f3;
-    border-radius: 8px;
-    font-size: 12px;
-    line-height: 1.5;
-}
-
 @media (max-width: 700px) {
     .auth-grid {
         grid-template-columns: 1fr;

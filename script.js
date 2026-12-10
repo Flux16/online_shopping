@@ -71,7 +71,6 @@ let loginMessageElement = document.querySelector("#login-message");
 
 let ordersMessageElement = document.querySelector("#orders-message");
 let ordersListElement = document.querySelector("#orders-list");
-let jsonStateElement = document.querySelector("#json-state");
 let navOrdersButton = document.querySelector("#nav-orders");
 
 function formatPrice(value) {
@@ -213,35 +212,6 @@ function loadSavedData() {
     }
 
     isLoggedIn = false;
-}
-
-function getStateObject() {
-    return {
-        profile: profile,
-        cart: cart,
-        orders: orders,
-        products: products
-    };
-}
-
-function updateJsonPreview() {
-    if (jsonStateElement !== null) {
-        jsonStateElement.textContent = JSON.stringify(getStateObject(), null, 2);
-    }
-}
-
-function downloadJson() {
-    let json = JSON.stringify(getStateObject(), null, 2);
-    let blob = new Blob([json], { type: "application/json" });
-    let url = URL.createObjectURL(blob);
-    let link = document.createElement("a");
-
-    link.href = url;
-    link.download = "online_shopping_state.json";
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
 }
 
 function showProducts(list) {
@@ -464,7 +434,6 @@ function updateCart() {
     totalElement.textContent = formatPrice(total);
 
     saveJSON(STORAGE_CART, cart);
-    updateJsonPreview();
 }
 
 function changeQuantity(productId, delta) {
@@ -553,7 +522,6 @@ function renderAccount() {
     let userOrders = currentUserOrders();
     ordersCountElement.textContent = "Оформленных заказов: " + userOrders.length;
     accountEmptyElement.textContent = userOrders.length === 0 ? "У вас пока нет заказов" : "";
-    updateJsonPreview();
 }
 
 function handleRegister(event) {
@@ -775,7 +743,6 @@ function handleCheckoutSubmit(event) {
     updateCart();
     renderAccount();
     renderOrders();
-    updateJsonPreview();
 
     checkoutSuccessElement.textContent =
         "Заказ №" + order.id + " • " + formatPrice(order.total) + " • " + order.status + "\n" +
@@ -805,7 +772,6 @@ function renderOrders() {
 
     if (!isLoggedIn || profile === null) {
         ordersMessageElement.textContent = "История доступна только после учебного входа.";
-        updateJsonPreview();
         return;
     }
 
@@ -813,7 +779,6 @@ function renderOrders() {
 
     if (userOrders.length === 0) {
         ordersMessageElement.textContent = "У вас пока нет заказов.";
-        updateJsonPreview();
         return;
     }
 
@@ -851,8 +816,6 @@ function renderOrders() {
 
         ordersListElement.appendChild(card);
     }
-
-    updateJsonPreview();
 }
 
 function showView(name) {
@@ -1012,10 +975,8 @@ document.querySelector("#logout").addEventListener("click", handleLogout);
 document.querySelector("#go-orders").addEventListener("click", function () {
     showView("orders");
 });
-document.querySelector("#download-json").addEventListener("click", downloadJson);
 
 loadSavedData();
 renderAccount();
 updateCatalog();
 updateCart();
-updateJsonPreview();
