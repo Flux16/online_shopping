@@ -2,17 +2,7 @@ const STORAGE_PROFILE = "os_profile";
 const STORAGE_CART = "os_cart";
 const STORAGE_ORDERS = "os_orders";
 
-let products = [
-    { id: 1, name: "Ноутбук", category: "Электроника", price: 85000 },
-    { id: 2, name: "Футболка", category: "Одежда", price: 1500 },
-    { id: 3, name: "Чайник", category: "Дом", price: 2800 },
-    { id: 4, name: "Телефон", category: "Электроника", price: 35000 },
-    { id: 5, name: "Куртка", category: "Одежда", price: 6200 },
-    { id: 6, name: "Настольная лампа", category: "Дом", price: 3900 },
-    { id: 7, name: "Наушники", category: "Электроника", price: 4500 },
-    { id: 8, name: "Джинсы", category: "Одежда", price: 3200 },
-    { id: 9, name: "Кружка", category: "Дом", price: 650 }
-];
+let products = [];
 
 let profile = null;
 let isLoggedIn = false;
@@ -112,6 +102,61 @@ function saveJSON(key, value) {
         return true;
     } catch (error) {
         setStorageMessage("Не удалось сохранить данные (" + key + "). Проверьте доступность localStorage.", true);
+        return false;
+    }
+}
+
+function isValidProduct(item) {
+    return item !== null &&
+        typeof item === "object" &&
+        Number.isInteger(item.id) &&
+        item.id > 0 &&
+        typeof item.name === "string" &&
+        item.name.trim() !== "" &&
+        typeof item.category === "string" &&
+        item.category.trim() !== "" &&
+        typeof item.price === "number" &&
+        Number.isFinite(item.price) &&
+        item.price >= 0;
+}
+
+async function loadProducts() {
+    try {
+        let response = await fetch("products.json");
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        let data = await response.json();
+
+        if (!Array.isArray(data)) {
+            throw new Error("JSON должен содержать массив товаров");
+        }
+
+        let loaded = [];
+
+        for (let i = 0; i < data.length; i++) {
+            if (isValidProduct(data[i])) {
+                loaded.push({
+                    id: data[i].id,
+                    name: data[i].name.trim(),
+                    category: data[i].category.trim(),
+                    price: data[i].price
+                });
+            }
+        }
+
+        if (loaded.length === 0) {
+            throw new Error("В products.json нет корректных товаров");
+        }
+
+        products = loaded;
+        return true;
+    } catch (error) {
+        products = [];
+        catalogElement.textContent = "Не удалось загрузить каталог из products.json.";
+        setMessage(filterMessageElement, "Ошибка загрузки products.json: " + error.message, true);
         return false;
     }
 }
@@ -976,7 +1021,17 @@ document.querySelector("#go-orders").addEventListener("click", function () {
     showView("orders");
 });
 
-loadSavedData();
-renderAccount();
-updateCatalog();
-updateCart();
+async function init() {
+    let loaded = await loadProducts();
+
+    if (!loaded) {
+        return;
+    }
+
+    loadSavedData();
+    renderAccount();
+    updateCatalog();
+    updateCart();
+}
+
+init();

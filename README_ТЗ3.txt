@@ -4,8 +4,8 @@ User Account & Checkout
 СОСТАВ ПРОЕКТА
 - index.html — разделы «Каталог», «Корзина», «Личный кабинет», «История заказов».
 - style.css — оформление каталога, форм, кабинета и заказов.
-- script.js — каталог ТЗ №1–2, корзина, учебный профиль, оформление заказа,
-  история, localStorage и работа с JSON.
+- script.js — загрузка каталога из products.json, корзина, учебный профиль,
+  оформление заказа, история, localStorage и работа с JSON.
 - products.json — список товаров в формате JSON: 9 позиций с полями id, name, category, price.
 - screenshot_1_catalog.png — каталог с 9 товарами.
 - screenshot_2_account.png — учебный личный кабинет.
@@ -20,7 +20,8 @@ User Account & Checkout
 2. Открыть в браузере:
        http://localhost:8000
 3. Работать по одному адресу и порту, чтобы localStorage сохранялся.
-   Открывать страницу лучше по локальному HTTP, как требует ТЗ №3.
+4. Не открывать index.html двойным щелчком через file:// — браузер
+   заблокирует загрузку products.json. Нужен HTTP-сервер или GitHub Pages.
 
 УЧЕБНЫЙ ПРОФИЛЬ
 - Имя: Алексей
@@ -44,9 +45,9 @@ Application → Local Storage.
 
 JSON
 - products.json содержит список товаров в формате JSON: 9 позиций
-  с полями id, name, category, price. Файл предназначен для этапа №4
-  (HTTP / REST / Fetch). Во время работы страницы каталог берётся из script.js,
-  поэтому исходный массив остаётся единым источником данных по ТЗ.
+  с полями id, name, category, price.
+- При запуске страница загружает products.json через fetch(). Поэтому
+  каталог хранится только в JSON, а массива товаров в script.js нет.
 - localStorage хранит данные как JSON-строки через JSON.stringify(),
   при загрузке используется JSON.parse().
 
