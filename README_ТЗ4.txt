@@ -10,6 +10,7 @@ Banking & Payment System + несколько учебных профилей
   банковские счета, переводы, оплата заказов, история операций, localStorage.
 - products.json — единственный источник каталога: 9 товаров с полями
   id, name, category, price.
+- start.bat — быстрый запуск локального сервера на Windows.
 - screenshot_1_bank_initial.jpg — начальные счета после первого входа.
 - screenshot_2_bank_topup.jpg — пополнение Debit и перевод Credit → Debit.
 - screenshot_3_bank_error.jpg — отклонённая операция с ошибкой.
@@ -18,15 +19,17 @@ Banking & Payment System + несколько учебных профилей
   и повторного входа.
 
 КАК ЗАПУСТИТЬ
-1. Открыть папку проекта в VS Code и запустить Live Server.
+1. На Windows можно дважды щёлкнуть start.bat: он запустит
+   py -m http.server 8000 и откроет http://localhost:8000.
+2. Либо открыть папку проекта в VS Code и запустить Live Server.
    Либо в терминале из папки проекта выполнить:
        py -m http.server 8000
-2. Открыть в браузере:
+3. Открыть в браузере:
        http://localhost:8000
-3. Работать по одному адресу и порту, чтобы localStorage сохранялся.
-4. Не открывать index.html двойным щелчком через file:// — браузер
+4. Работать по одному адресу и порту, чтобы localStorage сохранялся.
+5. Не открывать index.html двойным щелчком через file:// — браузер
    заблокирует загрузку products.json. Нужен HTTP-сервер или GitHub Pages.
-5. Опубликованная версия (GitHub Pages):
+6. Опубликованная версия (GitHub Pages):
        https://flux16.github.io/online_shopping/
    Репозиторий:
        https://github.com/Flux16/online_shopping
