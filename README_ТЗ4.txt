@@ -25,6 +25,10 @@ Banking & Payment System
 3. Работать по одному адресу и порту, чтобы localStorage сохранялся.
 4. Не открывать index.html двойным щелчком через file:// — браузер
    заблокирует загрузку products.json. Нужен HTTP-сервер или GitHub Pages.
+5. Опубликованная версия (GitHub Pages):
+       https://flux16.github.io/online_shopping/
+   Репозиторий:
+       https://github.com/Flux16/online_shopping
 
 УЧЕБНЫЙ ПРОФИЛЬ
 - Имя: Алексей
