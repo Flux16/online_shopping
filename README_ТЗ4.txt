@@ -6,8 +6,8 @@ Banking & Payment System + несколько учебных профилей
   «История заказов».
 - style.css — оформление каталога, форм, кабинета, профилей, банка и заказов.
 - script.js — каталог из products.json, корзина, несколько учебных профилей,
-  переключение пользователей, checkout, банковские счета, переводы, оплата
-  заказов, история операций, localStorage.
+  переключение пользователей, вход через Google Identity Services, checkout,
+  банковские счета, переводы, оплата заказов, история операций, localStorage.
 - products.json — единственный источник каталога: 9 товаров с полями
   id, name, category, price.
 - screenshot_1_bank_initial.jpg — начальные счета после первого входа.
@@ -41,10 +41,26 @@ Banking & Payment System + несколько учебных профилей
 - У каждого профиля своя корзина, свои банковские счета и своя история
   заказов. Данные другого профиля не показываются.
 - Корзина гостя при входе переносится в корзину выбранного профиля.
-- Кнопка «Войти через Google» — учебная имитация входа: если профиля
-  student@gmail.com ещё нет, он создаётся. Настоящий Google OAuth не
-  подключён, потому что для него нужны client ID и разрешённый redirect
-  URI в Google Cloud.
+- Вход через Google — настоящий Google Identity Services (OAuth 2.0).
+  Для работы укажите Client ID в meta-теге google-client-id в index.html.
+  Как получить Client ID:
+  1. Откройте https://console.cloud.google.com/ и создайте проект.
+  2. APIs & Services → OAuth consent screen → External. Укажите название
+     приложения, email поддержки и email разработчика. Пока приложение
+     в статусе Testing, добавьте свои Google-аккаунты в Test users.
+  3. Credentials → Create credentials → OAuth client ID →
+     Web application.
+  4. В Authorized JavaScript origins добавьте:
+       https://flux16.github.io
+       http://localhost:8000
+  5. Скопируйте Client ID (заканчивается на .apps.googleusercontent.com)
+     в meta-тег google-client-id в index.html.
+  После выбора Google-аккаунта создаётся или используется профиль с его
+  email. У профиля отдельные корзина, счета и заказы. Client secret
+  во frontend не нужен и не хранится.
+  ID token проверяется в браузере по aud, iss, exp и email_verified.
+  Для реальной системы подпись токена нужно дополнительно проверять
+  на сервере.
 
 НАЧАЛЬНЫЕ ПАРАМЕТРЫ СЧЕТОВ
 - Debit: 10 000 ₽.

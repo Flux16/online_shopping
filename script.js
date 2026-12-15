@@ -9,7 +9,8 @@ const STORAGE_BANKS = "os_banks";
 const DEBIT_START = 10000;
 const CREDIT_LIMIT = 30000;
 const CREDIT_RATE = 0.10;
-const GOOGLE_DEMO_PROFILE = { name: "Алексей", email: "student@gmail.com" };
+let googleClientIdMeta = document.querySelector('meta[name="google-client-id"]');
+const GOOGLE_CLIENT_ID = googleClientIdMeta === null ? "" : googleClientIdMeta.content.trim();
 
 let products = [];
 
@@ -74,7 +75,8 @@ let registerMessageElement = document.querySelector("#register-message");
 let loginForm = document.querySelector("#login-form");
 let loginEmailInput = document.querySelector("#login-email");
 let loginMessageElement = document.querySelector("#login-message");
-let googleLoginButton = document.querySelector("#google-login");
+let googleSignInContainer = document.querySelector("#google-signin");
+let googleSignInNoteElement = document.querySelector("#google-signin-note");
 
 let ordersMessageElement = document.querySelector("#orders-message");
 let ordersListElement = document.querySelector("#orders-list");
@@ -1089,30 +1091,173 @@ function payOrder(order, messageElement) {
         false);
 }
 
-function handleGoogleLogin() {
-    let found = findProfileByEmail(GOOGLE_DEMO_PROFILE.email);
+function loadGoogleIdentityScript(callback) {
+    if (window.google && google.accounts && google.accounts.id) {
+        callback(true);
+        return;
+    }
+
+    let existing = document.querySelector('script[data-google-identity="true"]');
+
+    if (existing !== null) {
+        existing.addEventListener("load", function () {
+            callback(true);
+        });
+        existing.addEventListener("error", function () {
+            callback(false);
+        });
+        return;
+    }
+
+    let script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.setAttribute("data-google-identity", "true");
+    script.addEventListener("load", function () {
+        callback(true);
+    });
+    script.addEventListener("error", function () {
+        callback(false);
+    });
+    document.head.appendChild(script);
+}
+
+function decodeGoogleCredential(credential) {
+    let parts = credential.split(".");
+
+    if (parts.length !== 3) {
+        return null;
+    }
+
+    let base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+
+    while (base64.length % 4 !== 0) {
+        base64 += "=";
+    }
+
+    try {
+        let binary = atob(base64);
+        let bytes = new Uint8Array(binary.length);
+
+        for (let i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+        }
+
+        return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+    } catch (error) {
+        return null;
+    }
+}
+
+function isValidGooglePayload(payload) {
+    return payload !== null &&
+        typeof payload === "object" &&
+        payload.aud === GOOGLE_CLIENT_ID &&
+        (payload.iss === "accounts.google.com" || payload.iss === "https://accounts.google.com") &&
+        typeof payload.exp === "number" &&
+        payload.exp * 1000 > Date.now() &&
+        payload.email_verified === true &&
+        typeof payload.email === "string" &&
+        isValidEmailText(payload.email);
+}
+
+function handleGoogleCredential(response) {
+    setMessage(loginMessageElement, "", true);
+
+    if (response === null ||
+        typeof response !== "object" ||
+        typeof response.credential !== "string") {
+        setMessage(loginMessageElement, "Google не вернул данные аккаунта. Попробуйте ещё раз.", true);
+        return;
+    }
+
+    let payload = decodeGoogleCredential(response.credential);
+
+    if (!isValidGooglePayload(payload)) {
+        setMessage(loginMessageElement, "Не удалось проверить ответ Google. Вход отменён.", true);
+        return;
+    }
+
+    let email = payload.email.trim().toLowerCase();
+    let googleName = typeof payload.name === "string" ? payload.name.trim() : "";
+    let name = googleName.length >= 2 ? googleName : email.split("@")[0];
+    let found = findProfileByEmail(email);
 
     if (found === null) {
-        let googleProfile = {
-            name: GOOGLE_DEMO_PROFILE.name,
-            email: GOOGLE_DEMO_PROFILE.email
-        };
+        found = { name: name, email: email };
         let newProfiles = profiles.slice();
-        newProfiles.push(googleProfile);
+        newProfiles.push(found);
 
         if (!saveJSON(STORAGE_PROFILES, newProfiles)) {
-            setMessage(loginMessageElement, "Не удалось сохранить учебный профиль Google.", true);
+            setMessage(loginMessageElement, "Не удалось сохранить профиль Google. Попробуйте ещё раз.", true);
             return;
         }
 
         profiles = newProfiles;
-        found = googleProfile;
     }
 
     completeLogin(found);
     setMessage(accountMessageElement,
-        "Вы вошли через учебную имитацию Google как " + found.name + " (" + found.email + ").",
+        "Вы вошли через Google как " + found.name + " (" + found.email + ").",
         false);
+}
+
+function initGoogleSignIn() {
+    if (GOOGLE_CLIENT_ID === "") {
+        googleSignInContainer.hidden = true;
+        googleSignInNoteElement.textContent = "Вход через Google не настроен: добавьте Client ID в index.html.";
+        return;
+    }
+
+    googleSignInNoteElement.textContent = "Загрузка входа Google…";
+
+    loadGoogleIdentityScript(function (loaded) {
+        if (!loaded) {
+            googleSignInNoteElement.textContent = "Не удалось загрузить Google Sign-In. Проверьте подключение к интернету.";
+            return;
+        }
+
+        if (!window.google || !google.accounts || !google.accounts.id) {
+            googleSignInNoteElement.textContent = "Google Sign-In недоступен в этом браузере.";
+            return;
+        }
+
+        try {
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleCredential,
+                auto_select: false,
+                cancel_on_tap_outside: true,
+                ux_mode: "popup",
+                locale: "ru"
+            });
+
+            googleSignInContainer.innerHTML = "";
+
+            google.accounts.id.renderButton(googleSignInContainer, {
+                type: "standard",
+                theme: "outline",
+                size: "large",
+                text: "signin_with",
+                shape: "rectangular",
+                logo_alignment: "left",
+                width: 300,
+                locale: "ru"
+            });
+            googleSignInContainer.hidden = false;
+            googleSignInNoteElement.textContent = "Официальный вход Google: аккаунт выбирается в окне Google.";
+        } catch (error) {
+            googleSignInContainer.hidden = true;
+            googleSignInNoteElement.textContent = "Не удалось инициализировать вход Google. Проверьте Client ID.";
+        }
+    });
+}
+
+function disableGoogleAutoSelect() {
+    if (window.google && google.accounts && google.accounts.id) {
+        google.accounts.id.disableAutoSelect();
+    }
 }
 
 function showProducts(list) {
@@ -1383,6 +1528,7 @@ function leaveUser(message) {
         carts[profile.email] = copyCart(cart);
     }
 
+    disableGoogleAutoSelect();
     profile = null;
     isLoggedIn = false;
     bank = null;
@@ -1993,7 +2139,6 @@ document.querySelector("#cart-remove").addEventListener("click", function () {
 
 registerForm.addEventListener("submit", handleRegister);
 loginForm.addEventListener("submit", handleLogin);
-googleLoginButton.addEventListener("click", handleGoogleLogin);
 topupForm.addEventListener("submit", handleTopUp);
 creditToDebitForm.addEventListener("submit", handleCreditToDebit);
 debitToCreditForm.addEventListener("submit", handleDebitToCredit);
@@ -2014,6 +2159,7 @@ async function init() {
     }
 
     loadSavedData();
+    initGoogleSignIn();
     renderAccount();
     renderBank();
     updateCatalog();

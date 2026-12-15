@@ -414,33 +414,15 @@ button:disabled {
     line-height: 1.7;
 }
 
-.google-btn {
+.google-signin {
     display: flex;
-    align-items: center;
     justify-content: center;
-    gap: 10px;
-    width: 100%;
     margin-top: 8px;
-    background-color: #ffffff;
-    color: #3c4043;
-    border: 1px solid #dadce0;
+    min-height: 40px;
 }
 
-.google-btn:hover {
-    background-color: #f7f8f8;
-}
-
-.google-g {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    background-color: #4285f4;
-    color: #ffffff;
-    font-weight: bold;
-    font-size: 13px;
+.google-signin iframe {
+    max-width: 100%;
 }
 
 .google-note {
