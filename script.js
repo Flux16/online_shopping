@@ -11,6 +11,8 @@ const CREDIT_LIMIT = 30000;
 const CREDIT_RATE = 0.10;
 let googleClientIdMeta = document.querySelector('meta[name="google-client-id"]');
 const GOOGLE_CLIENT_ID = googleClientIdMeta === null ? "" : googleClientIdMeta.content.trim();
+let googleAllowedEmailMeta = document.querySelector('meta[name="google-allowed-email"]');
+const GOOGLE_ALLOWED_EMAIL = googleAllowedEmailMeta === null ? "" : googleAllowedEmailMeta.content.trim().toLowerCase();
 
 let products = [];
 
@@ -193,7 +195,17 @@ async function loadProducts() {
     } catch (error) {
         products = [];
         catalogElement.textContent = "Не удалось загрузить каталог из products.json.";
-        setMessage(filterMessageElement, "Ошибка загрузки products.json: " + error.message, true);
+
+        if (location.protocol === "file:") {
+            setMessage(filterMessageElement,
+                "Файл открыт напрямую (file://), поэтому браузер блокирует загрузку products.json. Запустите сайт через сервер: py -m http.server 8000 и откройте http://localhost:8000. Или используйте https://flux16.github.io/online_shopping/.",
+                true);
+        } else {
+            setMessage(filterMessageElement,
+                "Не удалось загрузить products.json (" + error.message + "). Проверьте, что файл лежит рядом с index.html, и обновите страницу.",
+                true);
+        }
+
         return false;
     }
 }
@@ -1182,6 +1194,14 @@ function handleGoogleCredential(response) {
     let email = payload.email.trim().toLowerCase();
     let googleName = typeof payload.name === "string" ? payload.name.trim() : "";
     let name = googleName.length >= 2 ? googleName : email.split("@")[0];
+
+    if (GOOGLE_ALLOWED_EMAIL !== "" && email !== GOOGLE_ALLOWED_EMAIL) {
+        setMessage(loginMessageElement,
+            "Разрешён только один Google-аккаунт: " + GOOGLE_ALLOWED_EMAIL + ".",
+            true);
+        return;
+    }
+
     let found = findProfileByEmail(email);
 
     if (found === null) {

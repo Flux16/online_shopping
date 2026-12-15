@@ -55,6 +55,8 @@ Banking & Payment System + несколько учебных профилей
        http://localhost:8000
   5. Скопируйте Client ID (заканчивается на .apps.googleusercontent.com)
      в meta-тег google-client-id в index.html.
+  Чтобы разрешить только один Google-аккаунт, укажите его email в meta-теге
+  google-allowed-email. Пустое значение разрешает любой Google-аккаунт.
   После выбора Google-аккаунта создаётся или используется профиль с его
   email. У профиля отдельные корзина, счета и заказы. Client secret
   во frontend не нужен и не хранится.
