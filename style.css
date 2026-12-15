@@ -313,6 +313,35 @@ button:disabled {
     margin-bottom: 0;
 }
 
+.profiles {
+    margin-top: 16px;
+    padding: 16px;
+    background-color: #f4f8f9;
+    border: 1px solid #d5e0e5;
+    border-radius: 8px;
+}
+
+.profiles h3 {
+    margin-top: 0;
+}
+
+.profiles-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.profile-btn {
+    background-color: #ffffff;
+    color: #0b5f66;
+    border: 1px solid #b9c8d1;
+}
+
+.profile-btn:hover {
+    background-color: #eef3f5;
+}
+
 .checkout {
     margin-top: 20px;
     padding: 18px;

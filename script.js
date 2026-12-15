@@ -1,7 +1,10 @@
 const STORAGE_PROFILE = "os_profile";
+const STORAGE_PROFILES = "os_profiles";
 const STORAGE_CART = "os_cart";
+const STORAGE_CARTS = "os_carts";
 const STORAGE_ORDERS = "os_orders";
 const STORAGE_BANK = "os_bank";
+const STORAGE_BANKS = "os_banks";
 
 const DEBIT_START = 10000;
 const CREDIT_LIMIT = 30000;
@@ -10,6 +13,9 @@ const GOOGLE_DEMO_PROFILE = { name: "Алексей", email: "student@gmail.com"
 
 let products = [];
 
+let profiles = [];
+let carts = { guest: [] };
+let banks = {};
 let profile = null;
 let isLoggedIn = false;
 let cart = [];
@@ -57,6 +63,8 @@ let accountTitleElement = document.querySelector("#account-title");
 let accountEmailElement = document.querySelector("#account-email");
 let ordersCountElement = document.querySelector("#orders-count");
 let accountEmptyElement = document.querySelector("#account-empty");
+let profilesBlockElement = document.querySelector("#profiles-block");
+let profilesListElement = document.querySelector("#profiles-list");
 
 let registerForm = document.querySelector("#register-form");
 let registerNameInput = document.querySelector("#register-name");
@@ -227,7 +235,14 @@ function sanitizeCart(rawCart) {
             continue;
         }
 
-        let index = findCartIndex(productId);
+        let index = -1;
+
+        for (let j = 0; j < result.length; j++) {
+            if (result[j].productId === productId) {
+                index = j;
+                break;
+            }
+        }
 
         if (index === -1) {
             result.push({ productId: productId, quantity: quantity });
@@ -251,23 +266,156 @@ function isValidOrder(order) {
         typeof order.status === "string";
 }
 
-function loadSavedData() {
-    let savedProfile = loadJSON(STORAGE_PROFILE, null);
+function isValidEmailText(value) {
+    return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+}
 
-    if (savedProfile !== null &&
-        typeof savedProfile === "object" &&
-        typeof savedProfile.name === "string" &&
-        typeof savedProfile.email === "string") {
-        profile = {
-            name: savedProfile.name.trim(),
-            email: savedProfile.email.trim().toLowerCase()
-        };
-    } else {
-        profile = null;
+function normalizeProfile(raw) {
+    if (raw === null || typeof raw !== "object") {
+        return null;
     }
 
-    let savedCart = loadJSON(STORAGE_CART, []);
-    cart = sanitizeCart(savedCart);
+    if (typeof raw.name !== "string" || typeof raw.email !== "string") {
+        return null;
+    }
+
+    let name = raw.name.trim();
+    let email = raw.email.trim().toLowerCase();
+
+    if (name.length < 2 || !isValidEmailText(email)) {
+        return null;
+    }
+
+    return { name: name, email: email };
+}
+
+function findProfileByEmail(email) {
+    let normalized = String(email).trim().toLowerCase();
+
+    for (let i = 0; i < profiles.length; i++) {
+        if (profiles[i].email === normalized) {
+            return profiles[i];
+        }
+    }
+
+    return null;
+}
+
+function copyCart(items) {
+    let result = [];
+
+    for (let i = 0; i < items.length; i++) {
+        result.push({ productId: items[i].productId, quantity: items[i].quantity });
+    }
+
+    return result;
+}
+
+function mergeCartItems(base, extra) {
+    let result = copyCart(base);
+
+    for (let i = 0; i < extra.length; i++) {
+        let item = extra[i];
+        let index = -1;
+
+        for (let j = 0; j < result.length; j++) {
+            if (result[j].productId === item.productId) {
+                index = j;
+                break;
+            }
+        }
+
+        if (index === -1) {
+            result.push({ productId: item.productId, quantity: item.quantity });
+        } else {
+            result[index].quantity = result[index].quantity + item.quantity;
+        }
+    }
+
+    return result;
+}
+
+function normalizeBankState(state) {
+    return {
+        userEmail: state.userEmail.trim().toLowerCase(),
+        debitBalance: state.debitBalance,
+        creditLimit: state.creditLimit,
+        creditDebt: state.creditDebt,
+        transactions: state.transactions
+    };
+}
+
+function copyBanks() {
+    let result = {};
+    let keys = Object.keys(banks);
+
+    for (let i = 0; i < keys.length; i++) {
+        result[keys[i]] = normalizeBankState(banks[keys[i]]);
+    }
+
+    return result;
+}
+
+function loadProfiles() {
+    let saved = loadJSON(STORAGE_PROFILES, null);
+    profiles = [];
+
+    if (Array.isArray(saved)) {
+        for (let i = 0; i < saved.length; i++) {
+            let item = normalizeProfile(saved[i]);
+
+            if (item !== null && findProfileByEmail(item.email) === null) {
+                profiles.push(item);
+            }
+        }
+    }
+
+    let legacy = normalizeProfile(loadJSON(STORAGE_PROFILE, null));
+
+    if (legacy !== null && findProfileByEmail(legacy.email) === null) {
+        profiles.push(legacy);
+    }
+
+    saveJSON(STORAGE_PROFILES, profiles);
+}
+
+function loadCarts() {
+    let saved = loadJSON(STORAGE_CARTS, null);
+    carts = {};
+
+    if (saved !== null && typeof saved === "object" && !Array.isArray(saved)) {
+        let keys = Object.keys(saved);
+
+        for (let i = 0; i < keys.length; i++) {
+            let key = keys[i].trim().toLowerCase();
+
+            if (key === "") {
+                continue;
+            }
+
+            let items = sanitizeCart(saved[keys[i]]);
+
+            if (carts[key] === undefined) {
+                carts[key] = items;
+            } else {
+                carts[key] = mergeCartItems(carts[key], items);
+            }
+        }
+    }
+
+    if (carts.guest === undefined) {
+        carts.guest = sanitizeCart(loadJSON(STORAGE_CART, []));
+    }
+
+    carts.guest = copyCart(carts.guest);
+    saveJSON(STORAGE_CARTS, carts);
+    saveJSON(STORAGE_CART, carts.guest);
+    cart = copyCart(carts.guest);
+}
+
+function loadSavedData() {
+    loadProfiles();
+    loadCarts();
 
     let savedOrders = loadJSON(STORAGE_ORDERS, []);
 
@@ -283,8 +431,10 @@ function loadSavedData() {
         orders = [];
     }
 
+    profile = null;
     isLoggedIn = false;
-    loadBankState();
+    bank = null;
+    loadBankStores();
 }
 
 function isValidTransaction(transaction) {
@@ -346,49 +496,102 @@ function isValidBankState(state) {
     return true;
 }
 
-function loadBankState() {
-    let raw;
+function isValidBankMap(map) {
+    if (map === null || typeof map !== "object" || Array.isArray(map)) {
+        return false;
+    }
+
+    let keys = Object.keys(map);
+
+    for (let i = 0; i < keys.length; i++) {
+        let state = map[keys[i]];
+
+        if (!isValidBankState(state)) {
+            return false;
+        }
+
+        if (state.userEmail.trim().toLowerCase() !== keys[i].trim().toLowerCase()) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function loadBankStores() {
+    banks = {};
+    bank = null;
+    bankLoadError = false;
+
+    let rawBanks;
 
     try {
-        raw = localStorage.getItem(STORAGE_BANK);
+        rawBanks = localStorage.getItem(STORAGE_BANKS);
+    } catch (error) {
+        bankLoadError = true;
+        setStorageMessage("Не удалось прочитать банковские счета (os_banks).", true);
+        return;
+    }
+
+    if (rawBanks !== null) {
+        let parsed;
+
+        try {
+            parsed = JSON.parse(rawBanks);
+        } catch (error) {
+            bankLoadError = true;
+            setStorageMessage("Сохранённые банковские счета (os_banks) повреждены. Начальные значения не записываются.", true);
+            return;
+        }
+
+        if (!isValidBankMap(parsed)) {
+            bankLoadError = true;
+            setStorageMessage("Сохранённое банковское состояние имеет неверный формат. Счета не перезаписаны.", true);
+            return;
+        }
+
+        let keys = Object.keys(parsed);
+
+        for (let i = 0; i < keys.length; i++) {
+            let email = keys[i].trim().toLowerCase();
+            banks[email] = normalizeBankState(parsed[keys[i]]);
+        }
+
+        return;
+    }
+
+    let legacyRaw;
+
+    try {
+        legacyRaw = localStorage.getItem(STORAGE_BANK);
     } catch (error) {
         bankLoadError = true;
         setStorageMessage("Не удалось прочитать банковские счета (os_bank).", true);
         return;
     }
 
-    if (raw === null) {
-        bank = null;
-        bankLoadError = false;
+    if (legacyRaw === null) {
         return;
     }
 
-    let parsed;
+    let legacy;
 
     try {
-        parsed = JSON.parse(raw);
+        legacy = JSON.parse(legacyRaw);
     } catch (error) {
-        bank = null;
         bankLoadError = true;
         setStorageMessage("Сохранённые банковские счета повреждены. Начальные значения не записываются.", true);
         return;
     }
 
-    if (!isValidBankState(parsed)) {
-        bank = null;
+    if (!isValidBankState(legacy)) {
         bankLoadError = true;
         setStorageMessage("Сохранённое банковское состояние имеет неверный формат. Счета не перезаписаны.", true);
         return;
     }
 
-    bank = {
-        userEmail: parsed.userEmail.trim().toLowerCase(),
-        debitBalance: parsed.debitBalance,
-        creditLimit: parsed.creditLimit,
-        creditDebt: parsed.creditDebt,
-        transactions: parsed.transactions
-    };
-    bankLoadError = false;
+    banks[legacy.userEmail.trim().toLowerCase()] = normalizeBankState(legacy);
+    saveJSON(STORAGE_BANKS, banks);
 }
 
 function createInitialBankState(email) {
@@ -412,15 +615,21 @@ function ensureBankState() {
         return false;
     }
 
-    if (bank === null) {
+    if (Object.prototype.hasOwnProperty.call(banks, profile.email)) {
+        bank = normalizeBankState(banks[profile.email]);
+    } else {
         let initial = createInitialBankState(profile.email);
+        let nextBanks = copyBanks();
+        nextBanks[profile.email] = initial;
 
-        if (!saveJSON(STORAGE_BANK, initial)) {
+        if (!saveJSON(STORAGE_BANKS, nextBanks)) {
             setMessage(bankMessageElement, "Не удалось создать учебные счета. Проверьте localStorage.", true);
             renderBank();
             return false;
         }
 
+        banks = nextBanks;
+        saveJSON(STORAGE_BANK, initial);
         bank = initial;
     }
 
@@ -519,11 +728,22 @@ function commitBankState(nextState) {
         return false;
     }
 
-    if (!saveJSON(STORAGE_BANK, nextState)) {
+    if (profile === null || nextState.userEmail.toLowerCase() !== profile.email) {
+        setMessage(bankMessageElement, "Операция отклонена: счета не принадлежат текущему профилю.", true);
         return false;
     }
 
-    bank = nextState;
+    let normalized = normalizeBankState(nextState);
+    let nextBanks = copyBanks();
+    nextBanks[normalized.userEmail] = normalized;
+
+    if (!saveJSON(STORAGE_BANKS, nextBanks)) {
+        return false;
+    }
+
+    saveJSON(STORAGE_BANK, normalized);
+    banks = nextBanks;
+    bank = normalized;
     renderBank();
     renderOrders();
     return true;
@@ -870,29 +1090,28 @@ function payOrder(order, messageElement) {
 }
 
 function handleGoogleLogin() {
-    if (profile === null) {
+    let found = findProfileByEmail(GOOGLE_DEMO_PROFILE.email);
+
+    if (found === null) {
         let googleProfile = {
             name: GOOGLE_DEMO_PROFILE.name,
             email: GOOGLE_DEMO_PROFILE.email
         };
+        let newProfiles = profiles.slice();
+        newProfiles.push(googleProfile);
 
-        if (!saveJSON(STORAGE_PROFILE, googleProfile)) {
+        if (!saveJSON(STORAGE_PROFILES, newProfiles)) {
             setMessage(loginMessageElement, "Не удалось сохранить учебный профиль Google.", true);
             return;
         }
 
-        profile = googleProfile;
+        profiles = newProfiles;
+        found = googleProfile;
     }
 
-    isLoggedIn = true;
-    loginForm.reset();
-    ensureBankState();
-    renderAccount();
-    renderOrders();
-    renderBank();
-    showView("account");
+    completeLogin(found);
     setMessage(accountMessageElement,
-        "Вы вошли через учебную имитацию Google как " + profile.name + " (" + profile.email + ").",
+        "Вы вошли через учебную имитацию Google как " + found.name + " (" + found.email + ").",
         false);
 }
 
@@ -1115,7 +1334,92 @@ function updateCart() {
     unitsElement.textContent = units;
     totalElement.textContent = formatPrice(total);
 
-    saveJSON(STORAGE_CART, cart);
+    saveCartState();
+}
+
+function saveCartState() {
+    if (profile !== null && isLoggedIn) {
+        carts[profile.email] = copyCart(cart);
+    } else {
+        carts.guest = copyCart(cart);
+        saveJSON(STORAGE_CART, carts.guest);
+    }
+
+    saveJSON(STORAGE_CARTS, carts);
+}
+
+function activateUserCart(email) {
+    let key = email.trim().toLowerCase();
+    let userCart = sanitizeCart(carts[key] || []);
+    let guestCart = sanitizeCart(carts.guest || []);
+
+    if (guestCart.length > 0) {
+        userCart = mergeCartItems(userCart, guestCart);
+        carts.guest = [];
+        saveJSON(STORAGE_CART, []);
+    }
+
+    carts[key] = copyCart(userCart);
+    cart = copyCart(userCart);
+    updateCart();
+}
+
+function completeLogin(userProfile) {
+    profile = userProfile;
+    isLoggedIn = true;
+    saveJSON(STORAGE_PROFILE, userProfile);
+    registerForm.reset();
+    loginForm.reset();
+    activateUserCart(profile.email);
+    ensureBankState();
+    renderAccount();
+    renderOrders();
+    renderBank();
+    showView("account");
+}
+
+function leaveUser(message) {
+    if (profile !== null && isLoggedIn) {
+        carts[profile.email] = copyCart(cart);
+    }
+
+    profile = null;
+    isLoggedIn = false;
+    bank = null;
+    cart = sanitizeCart(carts.guest || []);
+    saveJSON(STORAGE_CARTS, carts);
+    updateCart();
+    registerForm.reset();
+    loginForm.reset();
+    renderAccount();
+    renderOrders();
+    renderBank();
+    showView("account");
+    setMessage(accountMessageElement, message, false);
+}
+
+function renderProfiles() {
+    profilesListElement.innerHTML = "";
+    profilesBlockElement.hidden = profiles.length === 0;
+
+    for (let i = 0; i < profiles.length; i++) {
+        let savedProfile = profiles[i];
+        let button = document.createElement("button");
+        button.type = "button";
+        button.className = "profile-btn";
+        button.textContent = savedProfile.name + " — " + savedProfile.email;
+        button.addEventListener("click", function () {
+            if (isLoggedIn) {
+                return;
+            }
+
+            completeLogin(savedProfile);
+            setMessage(accountMessageElement,
+                "Вы вошли как " + savedProfile.name + " (" + savedProfile.email + ").",
+                false);
+        });
+        profilesListElement.appendChild(button);
+    }
 }
 
 function changeQuantity(productId, delta) {
@@ -1194,6 +1498,7 @@ function renderAccount() {
         accountUserElement.hidden = true;
         ordersCountElement.textContent = "";
         accountEmptyElement.textContent = "";
+        renderProfiles();
         return;
     }
 
@@ -1214,12 +1519,6 @@ function handleRegister(event) {
     let name = registerNameInput.value.trim();
     let email = registerEmailInput.value.trim().toLowerCase();
 
-    if (profile !== null) {
-        setMessage(registerMessageElement, "Профиль уже создан. Выполните вход с сохранённым email.", true);
-        setMessage(accountMessageElement, "Учебный профиль уже существует — используйте форму входа.", true);
-        return;
-    }
-
     if (name.length < 2) {
         setMessage(registerMessageElement, "Имя должно содержать не менее 2 символов.", true);
         return;
@@ -1230,23 +1529,30 @@ function handleRegister(event) {
         return;
     }
 
-    let newProfile = { name: name, email: email };
+    let existing = findProfileByEmail(email);
 
-    if (!saveJSON(STORAGE_PROFILE, newProfile)) {
+    if (existing !== null) {
+        loginEmailInput.value = existing.email;
+        setMessage(registerMessageElement,
+            "Профиль с email " + email + " уже существует. Войдите под ним или укажите другой email.",
+            true);
+        return;
+    }
+
+    let newProfile = { name: name, email: email };
+    let newProfiles = profiles.slice();
+    newProfiles.push(newProfile);
+
+    if (!saveJSON(STORAGE_PROFILES, newProfiles)) {
         setMessage(registerMessageElement, "Не удалось сохранить профиль. Попробуйте ещё раз.", true);
         return;
     }
 
-    profile = newProfile;
-    isLoggedIn = true;
-    registerForm.reset();
-    loginForm.reset();
-    ensureBankState();
-    renderAccount();
-    renderOrders();
-    renderBank();
-    showView("account");
-    setMessage(accountMessageElement, "Профиль создан. Вы вошли в личный кабинет.", false);
+    profiles = newProfiles;
+    completeLogin(newProfile);
+    setMessage(accountMessageElement,
+        "Профиль создан. Вы вошли как " + newProfile.name + " (" + newProfile.email + ").",
+        false);
 }
 
 function handleLogin(event) {
@@ -1260,31 +1566,24 @@ function handleLogin(event) {
         return;
     }
 
-    if (profile === null || email !== profile.email) {
-        isLoggedIn = false;
-        renderAccount();
-        renderBank();
+    let found = findProfileByEmail(email);
+
+    if (found === null) {
         setMessage(loginMessageElement, "Профиль не найден. Проверьте email или зарегистрируйтесь.", true);
         return;
     }
 
-    isLoggedIn = true;
-    loginForm.reset();
-    ensureBankState();
-    renderAccount();
-    renderOrders();
-    renderBank();
-    showView("account");
-    setMessage(accountMessageElement, "Вы вошли как " + profile.name + " (" + profile.email + ").", false);
+    completeLogin(found);
+    setMessage(accountMessageElement, "Вы вошли как " + found.name + " (" + found.email + ").", false);
 }
 
 function handleLogout() {
-    isLoggedIn = false;
-    setMessage(accountMessageElement, "Вы вышли из учебного профиля. Каталог и корзина доступны без входа.", false);
-    renderAccount();
-    renderOrders();
-    renderBank();
-    showView("account");
+    leaveUser("Вы вышли из учебного профиля. Каталог и корзина доступны без входа.");
+}
+
+function handleSwitchUser() {
+    leaveUser("Выберите сохранённый профиль или войдите под другим email.");
+    loginEmailInput.focus();
 }
 
 function renderCheckoutPreview() {
@@ -1699,6 +1998,7 @@ topupForm.addEventListener("submit", handleTopUp);
 creditToDebitForm.addEventListener("submit", handleCreditToDebit);
 debitToCreditForm.addEventListener("submit", handleDebitToCredit);
 document.querySelector("#logout").addEventListener("click", handleLogout);
+document.querySelector("#switch-user").addEventListener("click", handleSwitchUser);
 document.querySelector("#go-bank").addEventListener("click", function () {
     showView("bank");
 });

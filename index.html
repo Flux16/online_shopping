@@ -142,7 +142,7 @@
                 <p id="account-message" class="message" role="alert"></p>
 
                 <div id="account-guest">
-                    <p class="hint">Учебная регистрация без пароля. Используйте только вымышленные данные.</p>
+                    <p class="hint">Учебная регистрация без пароля. Можно создать несколько профилей и переключаться между ними. У каждого профиля своя корзина и свои учебные счета.</p>
 
                     <div class="auth-grid">
                         <form id="register-form" class="auth-form" novalidate>
@@ -170,6 +170,12 @@
                             <p id="login-message" class="message" role="alert"></p>
                         </form>
                     </div>
+
+                    <div id="profiles-block" class="profiles" hidden>
+                        <h3>Сохранённые профили</h3>
+                        <p class="hint">Нажмите на профиль, чтобы войти под ним. Корзина и счета у каждого свои.</p>
+                        <div id="profiles-list" class="profiles-list"></div>
+                    </div>
                 </div>
 
                 <div id="account-user" hidden>
@@ -180,6 +186,7 @@
                     <div class="buttons">
                         <button id="go-bank">Банк</button>
                         <button id="go-orders">История заказов</button>
+                        <button id="switch-user" class="secondary">Сменить пользователя</button>
                         <button id="logout" class="secondary">Выйти</button>
                     </div>
                 </div>
