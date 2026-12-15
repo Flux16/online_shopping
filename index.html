@@ -3,18 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Shopping — Каталог, кабинет и заказы</title>
+    <title>Online Shopping — Каталог, кабинет, банк и заказы</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
         <h1>Online Shopping</h1>
-        <p class="subtitle">Frontend v3.0 — каталог, корзина, личный кабинет и заказы</p>
+        <p class="subtitle">Frontend v4.0 — каталог, корзина, кабинет, банк и заказы</p>
 
         <nav class="nav" aria-label="Разделы сайта">
             <button class="nav-btn active" data-view="catalog">Каталог</button>
             <button class="nav-btn" data-view="cart">Корзина</button>
             <button class="nav-btn" data-view="account">Личный кабинет</button>
+            <button class="nav-btn" data-view="bank" id="nav-bank" disabled>Банк</button>
             <button class="nav-btn" data-view="orders" id="nav-orders" disabled>История заказов</button>
         </nav>
 
@@ -162,6 +163,10 @@
                                 <input type="email" id="login-email" placeholder="student@example.com">
                             </label>
                             <button type="submit">Войти</button>
+                            <button type="button" id="google-login" class="google-btn">
+                                <span class="google-g">G</span> Войти через Google
+                            </button>
+                            <p class="hint google-note">Учебная имитация входа. Реальный Google OAuth не подключён.</p>
                             <p id="login-message" class="message" role="alert"></p>
                         </form>
                     </div>
@@ -173,10 +178,79 @@
                     <p id="orders-count"></p>
                     <p id="account-empty" class="hint"></p>
                     <div class="buttons">
+                        <button id="go-bank">Банк</button>
                         <button id="go-orders">История заказов</button>
                         <button id="logout" class="secondary">Выйти</button>
                     </div>
                 </div>
+            </section>
+        </div>
+
+        <div id="view-bank" class="view">
+            <section class="panel">
+                <h2>Банк</h2>
+                <p class="hint">Учебные счета. Реальные деньги, карты и платежи не используются.</p>
+                <p id="bank-message" class="message" role="alert"></p>
+
+                <div class="bank-cards">
+                    <div class="bank-card">
+                        <span>Debit</span>
+                        <strong id="debit-balance">0 ₽</strong>
+                    </div>
+                    <div class="bank-card">
+                        <span>Кредитный лимит</span>
+                        <strong id="credit-limit">0 ₽</strong>
+                    </div>
+                    <div class="bank-card">
+                        <span>Задолженность</span>
+                        <strong id="credit-debt">0 ₽</strong>
+                    </div>
+                    <div class="bank-card">
+                        <span>Доступный кредит</span>
+                        <strong id="credit-available">0 ₽</strong>
+                    </div>
+                </div>
+
+                <div class="bank-grid">
+                    <div class="bank-operation">
+                        <h3>Пополнение Debit</h3>
+                        <form id="topup-form" novalidate>
+                            <label>Сумма, ₽
+                                <input type="text" id="topup-amount" inputmode="numeric" placeholder="5000">
+                            </label>
+                            <button type="submit">Пополнить</button>
+                        </form>
+                        <p id="topup-message" class="message" role="alert"></p>
+                    </div>
+
+                    <div class="bank-operation">
+                        <h3>Credit → Debit</h3>
+                        <p class="hint">Использование кредита с разовой надбавкой 10%.</p>
+                        <form id="credit-to-debit-form" novalidate>
+                            <label>Сумма перевода, ₽
+                                <input type="text" id="credit-to-debit-amount" inputmode="numeric" placeholder="2000">
+                            </label>
+                            <button type="submit">Перевести</button>
+                        </form>
+                        <p id="credit-to-debit-message" class="message" role="alert"></p>
+                    </div>
+
+                    <div class="bank-operation">
+                        <h3>Debit → Credit</h3>
+                        <p class="hint">Погашение долга без начисления новых процентов.</p>
+                        <form id="debit-to-credit-form" novalidate>
+                            <label>Сумма погашения, ₽
+                                <input type="text" id="debit-to-credit-amount" inputmode="numeric" placeholder="1000">
+                            </label>
+                            <button type="submit">Погасить</button>
+                        </form>
+                        <p id="debit-to-credit-message" class="message" role="alert"></p>
+                    </div>
+                </div>
+
+                <h3>История операций</h3>
+                <p id="transactions-empty" class="hint">Операций пока нет</p>
+                <div id="transactions-list" class="transactions-list"></div>
             </section>
         </div>
 

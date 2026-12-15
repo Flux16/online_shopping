@@ -1,6 +1,12 @@
 const STORAGE_PROFILE = "os_profile";
 const STORAGE_CART = "os_cart";
 const STORAGE_ORDERS = "os_orders";
+const STORAGE_BANK = "os_bank";
+
+const DEBIT_START = 10000;
+const CREDIT_LIMIT = 30000;
+const CREDIT_RATE = 0.10;
+const GOOGLE_DEMO_PROFILE = { name: "Алексей", email: "student@gmail.com" };
 
 let products = [];
 
@@ -8,6 +14,8 @@ let profile = null;
 let isLoggedIn = false;
 let cart = [];
 let orders = [];
+let bank = null;
+let bankLoadError = false;
 
 let selectedCategory = "all";
 let sortDirection = "none";
@@ -58,10 +66,29 @@ let registerMessageElement = document.querySelector("#register-message");
 let loginForm = document.querySelector("#login-form");
 let loginEmailInput = document.querySelector("#login-email");
 let loginMessageElement = document.querySelector("#login-message");
+let googleLoginButton = document.querySelector("#google-login");
 
 let ordersMessageElement = document.querySelector("#orders-message");
 let ordersListElement = document.querySelector("#orders-list");
 let navOrdersButton = document.querySelector("#nav-orders");
+let navBankButton = document.querySelector("#nav-bank");
+
+let bankMessageElement = document.querySelector("#bank-message");
+let debitBalanceElement = document.querySelector("#debit-balance");
+let creditLimitElement = document.querySelector("#credit-limit");
+let creditDebtElement = document.querySelector("#credit-debt");
+let creditAvailableElement = document.querySelector("#credit-available");
+let topupForm = document.querySelector("#topup-form");
+let topupAmountInput = document.querySelector("#topup-amount");
+let topupMessageElement = document.querySelector("#topup-message");
+let creditToDebitForm = document.querySelector("#credit-to-debit-form");
+let creditToDebitAmountInput = document.querySelector("#credit-to-debit-amount");
+let creditToDebitMessageElement = document.querySelector("#credit-to-debit-message");
+let debitToCreditForm = document.querySelector("#debit-to-credit-form");
+let debitToCreditAmountInput = document.querySelector("#debit-to-credit-amount");
+let debitToCreditMessageElement = document.querySelector("#debit-to-credit-message");
+let transactionsListElement = document.querySelector("#transactions-list");
+let transactionsEmptyElement = document.querySelector("#transactions-empty");
 
 function formatPrice(value) {
     return value.toLocaleString("ru-RU") + " ₽";
@@ -257,6 +284,616 @@ function loadSavedData() {
     }
 
     isLoggedIn = false;
+    loadBankState();
+}
+
+function isValidTransaction(transaction) {
+    let types = ["TOP_UP", "CREDIT_TO_DEBIT", "DEBIT_TO_CREDIT", "PAYMENT_DEBIT", "PAYMENT_CREDIT"];
+
+    return transaction !== null &&
+        typeof transaction === "object" &&
+        Number.isInteger(transaction.id) &&
+        transaction.id > 0 &&
+        typeof transaction.createdAt === "string" &&
+        types.indexOf(transaction.type) !== -1 &&
+        Number.isSafeInteger(transaction.amount) &&
+        transaction.amount > 0 &&
+        Number.isSafeInteger(transaction.interest) &&
+        transaction.interest >= 0 &&
+        (transaction.orderId === null ||
+            (Number.isInteger(transaction.orderId) && transaction.orderId > 0)) &&
+        Number.isSafeInteger(transaction.debitAfter) &&
+        transaction.debitAfter >= 0 &&
+        Number.isSafeInteger(transaction.debtAfter) &&
+        transaction.debtAfter >= 0;
+}
+
+function isValidBankState(state) {
+    if (state === null || typeof state !== "object") {
+        return false;
+    }
+
+    if (typeof state.userEmail !== "string" || state.userEmail.trim() === "") {
+        return false;
+    }
+
+    if (!Number.isSafeInteger(state.debitBalance) || state.debitBalance < 0) {
+        return false;
+    }
+
+    if (!Number.isSafeInteger(state.creditLimit) || state.creditLimit <= 0) {
+        return false;
+    }
+
+    if (!Number.isSafeInteger(state.creditDebt) || state.creditDebt < 0) {
+        return false;
+    }
+
+    if (state.creditDebt > state.creditLimit) {
+        return false;
+    }
+
+    if (!Array.isArray(state.transactions)) {
+        return false;
+    }
+
+    for (let i = 0; i < state.transactions.length; i++) {
+        if (!isValidTransaction(state.transactions[i])) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+function loadBankState() {
+    let raw;
+
+    try {
+        raw = localStorage.getItem(STORAGE_BANK);
+    } catch (error) {
+        bankLoadError = true;
+        setStorageMessage("Не удалось прочитать банковские счета (os_bank).", true);
+        return;
+    }
+
+    if (raw === null) {
+        bank = null;
+        bankLoadError = false;
+        return;
+    }
+
+    let parsed;
+
+    try {
+        parsed = JSON.parse(raw);
+    } catch (error) {
+        bank = null;
+        bankLoadError = true;
+        setStorageMessage("Сохранённые банковские счета повреждены. Начальные значения не записываются.", true);
+        return;
+    }
+
+    if (!isValidBankState(parsed)) {
+        bank = null;
+        bankLoadError = true;
+        setStorageMessage("Сохранённое банковское состояние имеет неверный формат. Счета не перезаписаны.", true);
+        return;
+    }
+
+    bank = {
+        userEmail: parsed.userEmail.trim().toLowerCase(),
+        debitBalance: parsed.debitBalance,
+        creditLimit: parsed.creditLimit,
+        creditDebt: parsed.creditDebt,
+        transactions: parsed.transactions
+    };
+    bankLoadError = false;
+}
+
+function createInitialBankState(email) {
+    return {
+        userEmail: email,
+        debitBalance: DEBIT_START,
+        creditLimit: CREDIT_LIMIT,
+        creditDebt: 0,
+        transactions: []
+    };
+}
+
+function ensureBankState() {
+    if (profile === null) {
+        return false;
+    }
+
+    if (bankLoadError) {
+        setMessage(bankMessageElement, "Сохранённые банковские данные повреждены. Счета не перезаписаны, операции заблокированы.", true);
+        renderBank();
+        return false;
+    }
+
+    if (bank === null) {
+        let initial = createInitialBankState(profile.email);
+
+        if (!saveJSON(STORAGE_BANK, initial)) {
+            setMessage(bankMessageElement, "Не удалось создать учебные счета. Проверьте localStorage.", true);
+            renderBank();
+            return false;
+        }
+
+        bank = initial;
+    }
+
+    renderBank();
+    return true;
+}
+
+function bankBelongsToProfile() {
+    return bank !== null &&
+        profile !== null &&
+        bank.userEmail.toLowerCase() === profile.email;
+}
+
+function bankAccessible() {
+    return isLoggedIn &&
+        profile !== null &&
+        bank !== null &&
+        !bankLoadError &&
+        bankBelongsToProfile();
+}
+
+function availableCredit(state) {
+    return state.creditLimit - state.creditDebt;
+}
+
+function requireBankAccess(messageElement) {
+    if (!isLoggedIn || profile === null) {
+        setMessage(messageElement, "Для банковских операций выполните учебный вход.", true);
+        return false;
+    }
+
+    if (bankLoadError) {
+        setMessage(messageElement, "Сохранённые счета повреждены. Операции заблокированы.", true);
+        return false;
+    }
+
+    if (bank === null) {
+        setMessage(messageElement, "Счета не инициализированы. Войдите в профиль заново.", true);
+        return false;
+    }
+
+    if (!bankBelongsToProfile()) {
+        setMessage(messageElement, "Счета принадлежат другому учебному профилю. Операции недоступны.", true);
+        return false;
+    }
+
+    return true;
+}
+
+function readAmount(input, messageElement) {
+    let text = input.value.trim();
+
+    if (text === "") {
+        setMessage(messageElement, "Введите сумму.", true);
+        return null;
+    }
+
+    let amount = Number(text);
+
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+        setMessage(messageElement, "Сумма должна быть целым положительным числом (например, 500).", true);
+        return null;
+    }
+
+    return amount;
+}
+
+function nextTransactionId(transactions) {
+    let maxId = 0;
+
+    for (let i = 0; i < transactions.length; i++) {
+        if (transactions[i].id > maxId) {
+            maxId = transactions[i].id;
+        }
+    }
+
+    return maxId + 1;
+}
+
+function createTransaction(state, type, amount, interest, orderId, debitAfter, debtAfter) {
+    return {
+        id: nextTransactionId(state.transactions),
+        createdAt: new Date().toISOString(),
+        type: type,
+        amount: amount,
+        interest: interest,
+        orderId: orderId,
+        debitAfter: debitAfter,
+        debtAfter: debtAfter
+    };
+}
+
+function commitBankState(nextState) {
+    if (!isValidBankState(nextState)) {
+        setMessage(bankMessageElement, "Операция отклонена: нарушена целостность счетов.", true);
+        return false;
+    }
+
+    if (!saveJSON(STORAGE_BANK, nextState)) {
+        return false;
+    }
+
+    bank = nextState;
+    renderBank();
+    renderOrders();
+    return true;
+}
+
+function findPaymentTransaction(orderId) {
+    if (bank === null || !Array.isArray(bank.transactions)) {
+        return null;
+    }
+
+    for (let i = 0; i < bank.transactions.length; i++) {
+        let transaction = bank.transactions[i];
+
+        if (transaction.orderId === orderId &&
+            (transaction.type === "PAYMENT_DEBIT" || transaction.type === "PAYMENT_CREDIT")) {
+            return transaction;
+        }
+    }
+
+    return null;
+}
+
+function isOrderPaid(order) {
+    return findPaymentTransaction(order.id) !== null;
+}
+
+function transactionLabel(transaction) {
+    if (transaction.type === "TOP_UP") {
+        return "Пополнение Debit";
+    }
+
+    if (transaction.type === "CREDIT_TO_DEBIT") {
+        return "Credit → Debit";
+    }
+
+    if (transaction.type === "DEBIT_TO_CREDIT") {
+        return "Debit → Credit (погашение)";
+    }
+
+    if (transaction.type === "PAYMENT_DEBIT") {
+        return "Оплата заказа №" + transaction.orderId + " (Debit)";
+    }
+
+    return "Оплата заказа №" + transaction.orderId + " (Credit)";
+}
+
+function renderBank() {
+    navBankButton.disabled = !isLoggedIn || profile === null;
+
+    if (!bankAccessible()) {
+        debitBalanceElement.textContent = "—";
+        creditLimitElement.textContent = "—";
+        creditDebtElement.textContent = "—";
+        creditAvailableElement.textContent = "—";
+        transactionsListElement.innerHTML = "";
+        transactionsEmptyElement.hidden = false;
+        transactionsEmptyElement.textContent = "Операций пока нет";
+
+        if (!isLoggedIn || profile === null) {
+            setMessage(bankMessageElement, "Банк доступен только после учебного входа.", true);
+        } else if (bankLoadError) {
+            setMessage(bankMessageElement, "Сохранённые счета повреждены. Счета не перезаписаны, операции заблокированы.", true);
+        } else if (bank === null) {
+            setMessage(bankMessageElement, "Счета не инициализированы. Войдите в профиль заново.", true);
+        } else {
+            setMessage(bankMessageElement, "Счета принадлежат другому учебному профилю. Операции недоступны.", true);
+        }
+
+        return;
+    }
+
+    setMessage(bankMessageElement, "", true);
+    debitBalanceElement.textContent = formatPrice(bank.debitBalance);
+    creditLimitElement.textContent = formatPrice(bank.creditLimit);
+    creditDebtElement.textContent = formatPrice(bank.creditDebt);
+    creditAvailableElement.textContent = formatPrice(availableCredit(bank));
+
+    transactionsListElement.innerHTML = "";
+    transactionsEmptyElement.hidden = bank.transactions.length > 0;
+    transactionsEmptyElement.textContent = "Операций пока нет";
+
+    for (let i = bank.transactions.length - 1; i >= 0; i--) {
+        let transaction = bank.transactions[i];
+
+        let row = document.createElement("div");
+        row.className = "transaction-row";
+
+        let type = document.createElement("span");
+        type.className = "transaction-type";
+        type.textContent = "№" + transaction.id + " • " + transactionLabel(transaction);
+        row.appendChild(type);
+
+        let amount = document.createElement("span");
+        amount.className = "transaction-amount";
+        amount.textContent = formatPrice(transaction.amount) +
+            (transaction.interest > 0 ? " • проценты " + formatPrice(transaction.interest) : "");
+        row.appendChild(amount);
+
+        let after = document.createElement("span");
+        after.className = "transaction-after";
+        after.textContent = "Debit: " + formatPrice(transaction.debitAfter) +
+            " • Долг: " + formatPrice(transaction.debtAfter) +
+            " • " + formatOrderDate(transaction.createdAt);
+        row.appendChild(after);
+
+        transactionsListElement.appendChild(row);
+    }
+}
+
+function handleTopUp(event) {
+    event.preventDefault();
+
+    if (!requireBankAccess(topupMessageElement)) {
+        return;
+    }
+
+    let amount = readAmount(topupAmountInput, topupMessageElement);
+
+    if (amount === null) {
+        return;
+    }
+
+    let newDebit = bank.debitBalance + amount;
+
+    if (!Number.isSafeInteger(newDebit)) {
+        setMessage(topupMessageElement, "Сумма слишком велика для безопасного расчёта.", true);
+        return;
+    }
+
+    let nextState = {
+        userEmail: bank.userEmail,
+        debitBalance: newDebit,
+        creditLimit: bank.creditLimit,
+        creditDebt: bank.creditDebt,
+        transactions: bank.transactions.slice()
+    };
+
+    let transaction = createTransaction(nextState, "TOP_UP", amount, 0, null, newDebit, nextState.creditDebt);
+    nextState.transactions.push(transaction);
+
+    if (!commitBankState(nextState)) {
+        setMessage(topupMessageElement, "Не удалось сохранить операцию. Баланс не изменён.", true);
+        return;
+    }
+
+    topupForm.reset();
+    setMessage(topupMessageElement, "Debit пополнен на " + formatPrice(amount) + ".", false);
+}
+
+function handleCreditToDebit(event) {
+    event.preventDefault();
+
+    if (!requireBankAccess(creditToDebitMessageElement)) {
+        return;
+    }
+
+    let amount = readAmount(creditToDebitAmountInput, creditToDebitMessageElement);
+
+    if (amount === null) {
+        return;
+    }
+
+    let interest = Math.round(amount * CREDIT_RATE);
+    let increase = amount + interest;
+    let available = availableCredit(bank);
+
+    if (increase > available) {
+        setMessage(creditToDebitMessageElement,
+            "Недостаточно доступного кредита: нужно " + formatPrice(increase) +
+            " с процентами " + formatPrice(interest) + ", доступно " + formatPrice(available) + ".",
+            true);
+        return;
+    }
+
+    let newDebit = bank.debitBalance + amount;
+    let newDebt = bank.creditDebt + increase;
+
+    if (!Number.isSafeInteger(newDebit) || newDebt > bank.creditLimit) {
+        setMessage(creditToDebitMessageElement, "Операция превышает допустимые лимиты счетов.", true);
+        return;
+    }
+
+    let nextState = {
+        userEmail: bank.userEmail,
+        debitBalance: newDebit,
+        creditLimit: bank.creditLimit,
+        creditDebt: newDebt,
+        transactions: bank.transactions.slice()
+    };
+
+    let transaction = createTransaction(nextState, "CREDIT_TO_DEBIT", amount, interest, null, newDebit, newDebt);
+    nextState.transactions.push(transaction);
+
+    if (!commitBankState(nextState)) {
+        setMessage(creditToDebitMessageElement, "Не удалось сохранить операцию. Счета не изменены.", true);
+        return;
+    }
+
+    creditToDebitForm.reset();
+    setMessage(creditToDebitMessageElement,
+        "Переведено " + formatPrice(amount) + " на Debit. Долг вырос на " + formatPrice(increase) +
+        " (проценты " + formatPrice(interest) + ").",
+        false);
+}
+
+function handleDebitToCredit(event) {
+    event.preventDefault();
+
+    if (!requireBankAccess(debitToCreditMessageElement)) {
+        return;
+    }
+
+    let amount = readAmount(debitToCreditAmountInput, debitToCreditMessageElement);
+
+    if (amount === null) {
+        return;
+    }
+
+    if (bank.creditDebt <= 0) {
+        setMessage(debitToCreditMessageElement, "Задолженности нет — погашение недоступно.", true);
+        return;
+    }
+
+    if (amount > bank.creditDebt) {
+        setMessage(debitToCreditMessageElement,
+            "Сумма больше текущей задолженности (" + formatPrice(bank.creditDebt) + ").",
+            true);
+        return;
+    }
+
+    if (amount > bank.debitBalance) {
+        setMessage(debitToCreditMessageElement,
+            "Недостаточно средств на Debit: доступно " + formatPrice(bank.debitBalance) + ".",
+            true);
+        return;
+    }
+
+    let newDebit = bank.debitBalance - amount;
+    let newDebt = bank.creditDebt - amount;
+
+    let nextState = {
+        userEmail: bank.userEmail,
+        debitBalance: newDebit,
+        creditLimit: bank.creditLimit,
+        creditDebt: newDebt,
+        transactions: bank.transactions.slice()
+    };
+
+    let transaction = createTransaction(nextState, "DEBIT_TO_CREDIT", amount, 0, null, newDebit, newDebt);
+    nextState.transactions.push(transaction);
+
+    if (!commitBankState(nextState)) {
+        setMessage(debitToCreditMessageElement, "Не удалось сохранить операцию. Счета не изменены.", true);
+        return;
+    }
+
+    debitToCreditForm.reset();
+    setMessage(debitToCreditMessageElement,
+        "Погашено " + formatPrice(amount) + ". Остаток долга: " + formatPrice(newDebt) + ".",
+        false);
+}
+
+function payOrder(order, messageElement) {
+    if (!isLoggedIn || profile === null) {
+        setMessage(messageElement, "Для оплаты заказа выполните учебный вход.", true);
+        return;
+    }
+
+    if (order.userEmail.toLowerCase() !== profile.email) {
+        setMessage(messageElement, "Заказ принадлежит другому учебному профилю.", true);
+        return;
+    }
+
+    if (isOrderPaid(order)) {
+        setMessage(messageElement, "Заказ №" + order.id + " уже оплачен. Повторное списание запрещено.", true);
+        return;
+    }
+
+    if (!requireBankAccess(messageElement)) {
+        return;
+    }
+
+    if (!Number.isSafeInteger(order.total) || order.total <= 0) {
+        setMessage(messageElement, "Сумма заказа некорректна. Оплата не выполнена.", true);
+        return;
+    }
+
+    if (order.paymentMethod !== "Debit" && order.paymentMethod !== "Credit") {
+        setMessage(messageElement, "Способ оплаты заказа не поддерживается.", true);
+        return;
+    }
+
+    let newDebit = bank.debitBalance;
+    let newDebt = bank.creditDebt;
+    let interest = 0;
+    let type = "PAYMENT_DEBIT";
+
+    if (order.paymentMethod === "Debit") {
+        if (order.total > bank.debitBalance) {
+            setMessage(messageElement,
+                "Недостаточно средств на Debit: нужно " + formatPrice(order.total) +
+                ", доступно " + formatPrice(bank.debitBalance) + ". Заказ остаётся DEMO_CREATED.",
+                true);
+            return;
+        }
+
+        newDebit = bank.debitBalance - order.total;
+    } else {
+        interest = Math.round(order.total * CREDIT_RATE);
+        let increase = order.total + interest;
+
+        if (increase > availableCredit(bank)) {
+            setMessage(messageElement,
+                "Недостаточно доступного кредита: нужно " + formatPrice(increase) +
+                " с процентами " + formatPrice(interest) + ", доступно " + formatPrice(availableCredit(bank)) + ".",
+                true);
+            return;
+        }
+
+        newDebt = bank.creditDebt + increase;
+        type = "PAYMENT_CREDIT";
+    }
+
+    let nextState = {
+        userEmail: bank.userEmail,
+        debitBalance: newDebit,
+        creditLimit: bank.creditLimit,
+        creditDebt: newDebt,
+        transactions: bank.transactions.slice()
+    };
+
+    let transaction = createTransaction(nextState, type, order.total, interest, order.id, newDebit, newDebt);
+    nextState.transactions.push(transaction);
+
+    if (!commitBankState(nextState)) {
+        setMessage(messageElement, "Не удалось сохранить оплату. Счета и заказ не изменены.", true);
+        return;
+    }
+
+    renderOrders();
+    setMessage(ordersMessageElement,
+        "Учебная оплата выполнена: заказ №" + order.id + " списан с " + order.paymentMethod + ".",
+        false);
+}
+
+function handleGoogleLogin() {
+    if (profile === null) {
+        let googleProfile = {
+            name: GOOGLE_DEMO_PROFILE.name,
+            email: GOOGLE_DEMO_PROFILE.email
+        };
+
+        if (!saveJSON(STORAGE_PROFILE, googleProfile)) {
+            setMessage(loginMessageElement, "Не удалось сохранить учебный профиль Google.", true);
+            return;
+        }
+
+        profile = googleProfile;
+    }
+
+    isLoggedIn = true;
+    loginForm.reset();
+    ensureBankState();
+    renderAccount();
+    renderOrders();
+    renderBank();
+    showView("account");
+    setMessage(accountMessageElement,
+        "Вы вошли через учебную имитацию Google как " + profile.name + " (" + profile.email + ").",
+        false);
 }
 
 function showProducts(list) {
@@ -550,6 +1187,7 @@ function currentUserOrders() {
 
 function renderAccount() {
     navOrdersButton.disabled = !isLoggedIn;
+    navBankButton.disabled = !isLoggedIn || profile === null;
 
     if (!isLoggedIn || profile === null) {
         accountGuestElement.hidden = false;
@@ -603,8 +1241,10 @@ function handleRegister(event) {
     isLoggedIn = true;
     registerForm.reset();
     loginForm.reset();
+    ensureBankState();
     renderAccount();
     renderOrders();
+    renderBank();
     showView("account");
     setMessage(accountMessageElement, "Профиль создан. Вы вошли в личный кабинет.", false);
 }
@@ -623,14 +1263,17 @@ function handleLogin(event) {
     if (profile === null || email !== profile.email) {
         isLoggedIn = false;
         renderAccount();
+        renderBank();
         setMessage(loginMessageElement, "Профиль не найден. Проверьте email или зарегистрируйтесь.", true);
         return;
     }
 
     isLoggedIn = true;
     loginForm.reset();
+    ensureBankState();
     renderAccount();
     renderOrders();
+    renderBank();
     showView("account");
     setMessage(accountMessageElement, "Вы вошли как " + profile.name + " (" + profile.email + ").", false);
 }
@@ -639,6 +1282,8 @@ function handleLogout() {
     isLoggedIn = false;
     setMessage(accountMessageElement, "Вы вышли из учебного профиля. Каталог и корзина доступны без входа.", false);
     renderAccount();
+    renderOrders();
+    renderBank();
     showView("account");
 }
 
@@ -855,9 +1500,35 @@ function renderOrders() {
         items.textContent = lines.join("\n");
         card.appendChild(items);
 
+        let paid = isOrderPaid(order);
+
         let payment = document.createElement("p");
-        payment.textContent = "Оплата: " + order.paymentMethod + " • Статус: " + order.status;
+        payment.textContent = "Оплата: " + order.paymentMethod +
+            " • Сумма: " + formatPrice(order.total) + " • Статус: ";
+
+        let status = document.createElement("span");
+        status.className = paid ? "order-paid" : "order-unpaid";
+        status.textContent = paid ? "DEMO_PAID" : "DEMO_CREATED";
+        payment.appendChild(status);
         card.appendChild(payment);
+
+        if (paid) {
+            let paymentTransaction = findPaymentTransaction(order.id);
+            let info = document.createElement("p");
+            info.className = "hint";
+            info.textContent = "Банковская операция №" + paymentTransaction.id +
+                " • проценты: " + formatPrice(paymentTransaction.interest);
+            card.appendChild(info);
+        } else {
+            let payButton = document.createElement("button");
+            payButton.type = "button";
+            payButton.className = "pay-order-btn";
+            payButton.textContent = "Оплатить";
+            payButton.addEventListener("click", function () {
+                payOrder(order, ordersMessageElement);
+            });
+            card.appendChild(payButton);
+        }
 
         ordersListElement.appendChild(card);
     }
@@ -866,6 +1537,11 @@ function renderOrders() {
 function showView(name) {
     if (name === "orders" && (!isLoggedIn || profile === null)) {
         setMessage(accountMessageElement, "История заказов доступна только после входа.", true);
+        name = "account";
+    }
+
+    if (name === "bank" && (!isLoggedIn || profile === null)) {
+        setMessage(accountMessageElement, "Банк доступен только после учебного входа.", true);
         name = "account";
     }
 
@@ -885,6 +1561,8 @@ function showView(name) {
         updateCart();
     } else if (name === "account") {
         renderAccount();
+    } else if (name === "bank") {
+        renderBank();
     } else if (name === "orders") {
         renderOrders();
     }
@@ -1016,7 +1694,14 @@ document.querySelector("#cart-remove").addEventListener("click", function () {
 
 registerForm.addEventListener("submit", handleRegister);
 loginForm.addEventListener("submit", handleLogin);
+googleLoginButton.addEventListener("click", handleGoogleLogin);
+topupForm.addEventListener("submit", handleTopUp);
+creditToDebitForm.addEventListener("submit", handleCreditToDebit);
+debitToCreditForm.addEventListener("submit", handleDebitToCredit);
 document.querySelector("#logout").addEventListener("click", handleLogout);
+document.querySelector("#go-bank").addEventListener("click", function () {
+    showView("bank");
+});
 document.querySelector("#go-orders").addEventListener("click", function () {
     showView("orders");
 });
@@ -1030,6 +1715,7 @@ async function init() {
 
     loadSavedData();
     renderAccount();
+    renderBank();
     updateCatalog();
     updateCart();
 }

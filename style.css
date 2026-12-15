@@ -385,8 +385,169 @@ button:disabled {
     line-height: 1.7;
 }
 
+.google-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    margin-top: 8px;
+    background-color: #ffffff;
+    color: #3c4043;
+    border: 1px solid #dadce0;
+}
+
+.google-btn:hover {
+    background-color: #f7f8f8;
+}
+
+.google-g {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background-color: #4285f4;
+    color: #ffffff;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+.google-note {
+    margin: 6px 0 0;
+    font-size: 12px;
+}
+
+.bank-cards {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin: 16px 0;
+}
+
+.bank-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px;
+    background-color: #f4f8f9;
+    border: 1px solid #d5e0e5;
+    border-radius: 8px;
+}
+
+.bank-card span {
+    color: #5a6b78;
+    font-size: 13px;
+}
+
+.bank-card strong {
+    color: #0b5f66;
+    font-size: 20px;
+}
+
+.bank-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin: 18px 0;
+}
+
+.bank-operation {
+    padding: 14px;
+    background-color: #f4f8f9;
+    border: 1px solid #d5e0e5;
+    border-radius: 8px;
+}
+
+.bank-operation form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bank-operation label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 14px;
+    color: #3d4d59;
+}
+
+.bank-operation input {
+    width: 100%;
+}
+
+.bank-operation .hint {
+    min-height: 34px;
+    margin: 0 0 10px;
+    font-size: 13px;
+}
+
+.bank-operation .message {
+    margin-bottom: 0;
+    font-size: 13px;
+}
+
+.transactions-list {
+    margin-top: 10px;
+}
+
+.transaction-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid #e4ecef;
+    font-size: 14px;
+}
+
+.transaction-row .transaction-type {
+    flex: 1 1 220px;
+    font-weight: bold;
+    color: #0b5f66;
+}
+
+.transaction-row .transaction-amount {
+    flex: 0 1 160px;
+    text-align: right;
+}
+
+.transaction-row .transaction-after {
+    flex: 0 1 100%;
+    color: #5a6b78;
+    font-size: 13px;
+}
+
+.order-paid {
+    color: #0b6b3a;
+    font-weight: bold;
+}
+
+.order-unpaid {
+    color: #a63434;
+    font-weight: bold;
+}
+
+.pay-order-btn {
+    margin-top: 8px;
+    background-color: #0b6b3a;
+}
+
+.pay-order-btn:hover {
+    background-color: #085a30;
+}
+
 @media (max-width: 700px) {
     .auth-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .bank-cards {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .bank-grid {
         grid-template-columns: 1fr;
     }
 }
