@@ -45,8 +45,8 @@ Banking & Payment System + несколько учебных профилей
   заказов. Данные другого профиля не показываются.
 - Корзина гостя при входе переносится в корзину выбранного профиля.
 - Вход через Google — настоящий Google Identity Services (OAuth 2.0).
-  Для работы укажите Client ID в meta-теге google-client-id в index.html.
-  Как получить Client ID:
+  Client ID уже указан в meta-теге google-client-id в index.html.
+  Если нужно заменить Client ID:
   1. Откройте https://console.cloud.google.com/ и создайте проект.
   2. APIs & Services → OAuth consent screen → External. Укажите название
      приложения, email поддержки и email разработчика. Пока приложение
@@ -58,8 +58,13 @@ Banking & Payment System + несколько учебных профилей
        http://localhost:8000
   5. Скопируйте Client ID (заканчивается на .apps.googleusercontent.com)
      в meta-тег google-client-id в index.html.
-  Чтобы разрешить только один Google-аккаунт, укажите его email в meta-теге
-  google-allowed-email. Пустое значение разрешает любой Google-аккаунт.
+  Чтобы разрешить только один Google-аккаунт, оставьте в Test users
+  только один email. Дополнительно можно указать его в meta-теге
+  google-allowed-email: тогда другие Google-аккаунты будут отклоняться
+  уже на сайте. Пустое значение разрешает любой аккаунт из Test users.
+  Если локально Google пишет «origin is not allowed», проверьте, что
+  http://localhost:8000 добавлен в Authorized JavaScript origins без
+  слэша в конце.
   После выбора Google-аккаунта создаётся или используется профиль с его
   email. У профиля отдельные корзина, счета и заказы. Client secret
   во frontend не нужен и не хранится.

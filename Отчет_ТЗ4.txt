@@ -157,11 +157,14 @@ DEMO_CREATED. PASS.
 списания нет. PASS.
 
 4. Вход через Google.
-Подключён Google Identity Services (OAuth 2.0). Обработчик ID token
+Client ID указан. На https://flux16.github.io кнопка Google загружается
+без ошибки origin, официальное окно Google доступно. Обработчик ID token
 проверяет aud, iss, exp и email_verified, создаёт или использует профиль
-по email Google и открывает кабинет; проверено на тестовом ID token.
-Для реального выбора Google-аккаунта нужен Client ID из Google Cloud
-(см. README). Без Client ID кнопка скрыта, обычный вход по email работает.
+по email Google; проверено на тестовом ID token. Для реального входа
+аккаунт должен быть добавлен в Test users. На localhost нужен origin
+http://localhost:8000: без него Google отвечает «origin is not allowed».
+Кнопка и origin проверены; для полного PASS нужен вход тестовым
+Google-аккаунтом.
 
 5. Повреждённый os_banks.
 В localStorage записано «{{{broken». После reload показано сообщение
