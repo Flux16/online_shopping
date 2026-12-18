@@ -1,12 +1,10 @@
 const STORAGE_PROFILE = "os_profile";
-const STORAGE_PROFILES = "os_profiles";
 const STORAGE_CART = "os_cart";
-const STORAGE_CARTS = "os_carts";
 const STORAGE_ORDERS = "os_orders";
 const STORAGE_BANK = "os_bank";
-const STORAGE_BANKS = "os_banks";
 const STORAGE_CATALOG = "os_catalog";
 const STORAGE_ORDER_ADMIN = "os_order_admin";
+const LEGACY_KEYS = ["os_profiles", "os_carts", "os_banks"];
 
 const DEBIT_START = 10000;
 const CREDIT_LIMIT = 30000;
@@ -37,12 +35,12 @@ let orderAdminLoadError = false;
 let ordersLoadError = false;
 let isAdmin = false;
 
-let profiles = [];
-let carts = { guest: [] };
-let banks = {};
 let profile = null;
+let savedProfile = null;
+let profileLoadError = false;
 let isLoggedIn = false;
 let cart = [];
+let cartLoadError = false;
 let orders = [];
 let bank = null;
 let bankLoadError = false;
@@ -75,6 +73,7 @@ let cartMessageElement = document.querySelector("#cart-message");
 let cartActionInput = document.querySelector("#cart-action-id");
 let storageMessageElement = document.querySelector("#storage-message");
 let topCartCountElement = document.querySelector("#top-cart-count");
+let topUserElement = document.querySelector("#top-user");
 
 let checkoutPanel = document.querySelector("#checkout-panel");
 let checkoutPreview = document.querySelector("#checkout-preview");
@@ -92,8 +91,7 @@ let accountEmailElement = document.querySelector("#account-email");
 let accountAvatarElement = document.querySelector("#account-avatar");
 let ordersCountElement = document.querySelector("#orders-count");
 let accountEmptyElement = document.querySelector("#account-empty");
-let profilesBlockElement = document.querySelector("#profiles-block");
-let profilesListElement = document.querySelector("#profiles-list");
+let savedProfileHintElement = document.querySelector("#saved-profile-hint");
 
 let registerForm = document.querySelector("#register-form");
 let registerNameInput = document.querySelector("#register-name");
@@ -185,21 +183,6 @@ function setMessage(element, text, isError) {
 
 function setStorageMessage(text, isError) {
     setMessage(storageMessageElement, text, isError);
-}
-
-function loadJSON(key, fallback) {
-    try {
-        let raw = localStorage.getItem(key);
-
-        if (raw === null) {
-            return fallback;
-        }
-
-        return JSON.parse(raw);
-    } catch (error) {
-        setStorageMessage("Не удалось прочитать сохранённые данные (" + key + "). Используются безопасные значения.", true);
-        return fallback;
-    }
 }
 
 function saveJSON(key, value) {
@@ -531,16 +514,8 @@ function normalizeProfile(raw) {
     return { name: name, email: email };
 }
 
-function findProfileByEmail(email) {
-    let normalized = String(email).trim().toLowerCase();
-
-    for (let i = 0; i < profiles.length; i++) {
-        if (profiles[i].email === normalized) {
-            return profiles[i];
-        }
-    }
-
-    return null;
+function copyProfile(item) {
+    return { name: item.name, email: item.email };
 }
 
 function sanitizeCart(rawCart) {
@@ -597,85 +572,178 @@ function copyCart(items) {
     return result;
 }
 
-function mergeCartItems(base, extra) {
-    let result = copyCart(base);
+function readStoredValue(key) {
+    try {
+        let raw = localStorage.getItem(key);
 
-    for (let i = 0; i < extra.length; i++) {
-        let item = extra[i];
-        let index = -1;
-
-        for (let j = 0; j < result.length; j++) {
-            if (result[j].productId === item.productId) {
-                index = j;
-                break;
-            }
+        if (raw === null) {
+            return { status: "missing", value: null };
         }
 
-        if (index === -1) {
-            result.push({ productId: item.productId, quantity: item.quantity });
-        } else {
-            result[index].quantity = result[index].quantity + item.quantity;
-        }
+        return { status: "ok", value: JSON.parse(raw) };
+    } catch (error) {
+        return { status: "error", value: null };
     }
-
-    return result;
 }
 
-function loadProfiles() {
-    let saved = loadJSON(STORAGE_PROFILES, null);
-    profiles = [];
+function migrateLegacyStorage() {
+    let legacyExists = false;
 
-    if (Array.isArray(saved)) {
-        for (let i = 0; i < saved.length; i++) {
-            let item = normalizeProfile(saved[i]);
+    for (let i = 0; i < LEGACY_KEYS.length; i++) {
+        if (readStoredValue(LEGACY_KEYS[i]).status !== "missing") {
+            legacyExists = true;
+        }
+    }
 
-            if (item !== null && findProfileByEmail(item.email) === null) {
-                profiles.push(item);
+    if (!legacyExists) {
+        return;
+    }
+
+    let legacyProfiles = readStoredValue("os_profiles");
+    let legacyCarts = readStoredValue("os_carts");
+    let legacyBanks = readStoredValue("os_banks");
+    let profileValue = readStoredValue(STORAGE_PROFILE);
+    let cartValue = readStoredValue(STORAGE_CART);
+    let bankValue = readStoredValue(STORAGE_BANK);
+
+    let legacyProfileList = [];
+
+    if (legacyProfiles.status === "ok" && Array.isArray(legacyProfiles.value)) {
+        for (let i = 0; i < legacyProfiles.value.length; i++) {
+            let item = normalizeProfile(legacyProfiles.value[i]);
+
+            if (item !== null) {
+                legacyProfileList.push(item);
             }
         }
     }
 
-    let legacy = normalizeProfile(loadJSON(STORAGE_PROFILE, null));
+    let chosenProfile = null;
 
-    if (legacy !== null && findProfileByEmail(legacy.email) === null) {
-        profiles.push(legacy);
+    if (profileValue.status === "ok") {
+        chosenProfile = normalizeProfile(profileValue.value);
     }
 
-    saveJSON(STORAGE_PROFILES, profiles);
+    let legacyBankMap = legacyBanks.status === "ok" && isValidBankMap(legacyBanks.value) ? legacyBanks.value : null;
+    let workingBank = bankValue.status === "ok" && isValidBankState(bankValue.value) ? normalizeBankState(bankValue.value) : null;
+
+    if (chosenProfile === null && workingBank !== null) {
+        for (let i = 0; i < legacyProfileList.length; i++) {
+            if (legacyProfileList[i].email === workingBank.userEmail) {
+                chosenProfile = legacyProfileList[i];
+            }
+        }
+    }
+
+    if (chosenProfile === null && legacyProfileList.length > 0) {
+        chosenProfile = legacyProfileList[legacyProfileList.length - 1];
+    }
+
+    if (workingBank === null && legacyBankMap !== null && chosenProfile !== null) {
+        let savedState = legacyBankMap[chosenProfile.email];
+
+        if (savedState !== undefined && isValidBankState(savedState)) {
+            workingBank = normalizeBankState(savedState);
+        }
+    }
+
+    let allSaved = true;
+
+    if (profileValue.status === "missing" && chosenProfile !== null) {
+        allSaved = saveJSON(STORAGE_PROFILE, chosenProfile) && allSaved;
+    }
+
+    if (cartValue.status === "missing" && legacyCarts.status === "ok" && legacyCarts.value !== null && typeof legacyCarts.value === "object" && !Array.isArray(legacyCarts.value)) {
+        let legacyItems = [];
+
+        if (chosenProfile !== null && Array.isArray(legacyCarts.value[chosenProfile.email])) {
+            legacyItems = sanitizeCart(legacyCarts.value[chosenProfile.email]);
+        }
+
+        if (legacyItems.length === 0) {
+            legacyItems = sanitizeCart(legacyCarts.value.guest);
+        }
+
+        allSaved = saveJSON(STORAGE_CART, copyCart(legacyItems)) && allSaved;
+    }
+
+    if (cartValue.status === "ok" && Array.isArray(cartValue.value) && cartValue.value.length === 0 &&
+        legacyCarts.status === "ok" && legacyCarts.value !== null && typeof legacyCarts.value === "object" &&
+        chosenProfile !== null && Array.isArray(legacyCarts.value[chosenProfile.email])) {
+        let legacyItems = sanitizeCart(legacyCarts.value[chosenProfile.email]);
+
+        if (legacyItems.length > 0) {
+            allSaved = saveJSON(STORAGE_CART, copyCart(legacyItems)) && allSaved;
+        }
+    }
+
+    if (bankValue.status === "missing" && workingBank !== null) {
+        allSaved = saveJSON(STORAGE_BANK, workingBank) && allSaved;
+    }
+
+    if (!allSaved) {
+        return;
+    }
+
+    try {
+        for (let i = 0; i < LEGACY_KEYS.length; i++) {
+            localStorage.removeItem(LEGACY_KEYS[i]);
+        }
+    } catch (error) {
+        setStorageMessage("Не удалось удалить устаревшие ключи localStorage. Данные перенесены в шесть основных ключей.", true);
+    }
 }
 
-function loadCarts() {
-    let saved = loadJSON(STORAGE_CARTS, null);
-    carts = {};
+function loadProfileState() {
+    savedProfile = null;
+    profileLoadError = false;
 
-    if (saved !== null && typeof saved === "object" && !Array.isArray(saved)) {
-        let keys = Object.keys(saved);
+    let stored = readStoredValue(STORAGE_PROFILE);
 
-        for (let i = 0; i < keys.length; i++) {
-            let key = keys[i].trim().toLowerCase();
-
-            if (key === "") {
-                continue;
-            }
-
-            let items = sanitizeCart(saved[keys[i]]);
-
-            if (carts[key] === undefined) {
-                carts[key] = items;
-            } else {
-                carts[key] = mergeCartItems(carts[key], items);
-            }
-        }
+    if (stored.status === "missing") {
+        return;
     }
 
-    if (carts.guest === undefined) {
-        carts.guest = sanitizeCart(loadJSON(STORAGE_CART, []));
+    if (stored.status === "error") {
+        profileLoadError = true;
+        setStorageMessage("Сохранённый профиль (os_profile) повреждён или недоступен. Данные не перезаписаны.", true);
+        return;
     }
 
-    carts.guest = copyCart(carts.guest);
-    saveJSON(STORAGE_CARTS, carts);
-    saveJSON(STORAGE_CART, carts.guest);
-    cart = copyCart(carts.guest);
+    let normalized = normalizeProfile(stored.value);
+
+    if (normalized === null) {
+        profileLoadError = true;
+        setStorageMessage("Сохранённый профиль (os_profile) имеет неверный формат. Данные не перезаписаны.", true);
+        return;
+    }
+
+    savedProfile = normalized;
+}
+
+function loadCartState() {
+    cart = [];
+    cartLoadError = false;
+
+    let stored = readStoredValue(STORAGE_CART);
+
+    if (stored.status === "missing") {
+        return;
+    }
+
+    if (stored.status === "error") {
+        cartLoadError = true;
+        setStorageMessage("Сохранённая корзина (os_cart) повреждена или недоступна. Данные не перезаписаны.", true);
+        return;
+    }
+
+    if (!Array.isArray(stored.value)) {
+        cartLoadError = true;
+        setStorageMessage("Сохранённая корзина (os_cart) имеет неверный формат. Данные не перезаписаны.", true);
+        return;
+    }
+
+    cart = sanitizeCart(stored.value);
 }
 
 function loadOrders() {
@@ -787,14 +855,12 @@ function loadOrderAdmin() {
 }
 
 function loadSavedData() {
-    loadProfiles();
-    loadCarts();
+    loadProfileState();
+    loadCartState();
     loadOrders();
-
     profile = null;
     isLoggedIn = false;
-    bank = null;
-    loadBankStores();
+    loadBankState();
 }
 
 function isValidTransaction(transaction) {
@@ -888,91 +954,29 @@ function normalizeBankState(state) {
     };
 }
 
-function copyBanks() {
-    let result = {};
-    let keys = Object.keys(banks);
-
-    for (let i = 0; i < keys.length; i++) {
-        result[keys[i]] = normalizeBankState(banks[keys[i]]);
-    }
-
-    return result;
-}
-
-function loadBankStores() {
-    banks = {};
+function loadBankState() {
     bank = null;
     bankLoadError = false;
 
-    let rawBanks;
+    let stored = readStoredValue(STORAGE_BANK);
 
-    try {
-        rawBanks = localStorage.getItem(STORAGE_BANKS);
-    } catch (error) {
+    if (stored.status === "missing") {
+        return;
+    }
+
+    if (stored.status === "error") {
         bankLoadError = true;
-        setStorageMessage("Не удалось прочитать банковские счета (os_banks).", true);
+        setStorageMessage("Сохранённые банковские счета (os_bank) повреждены или недоступны. Начальные значения не записываются.", true);
         return;
     }
 
-    if (rawBanks !== null) {
-        let parsed;
-
-        try {
-            parsed = JSON.parse(rawBanks);
-        } catch (error) {
-            bankLoadError = true;
-            setStorageMessage("Сохранённые банковские счета (os_banks) повреждены. Начальные значения не записываются.", true);
-            return;
-        }
-
-        if (!isValidBankMap(parsed)) {
-            bankLoadError = true;
-            setStorageMessage("Сохранённое банковское состояние имеет неверный формат. Счета не перезаписаны.", true);
-            return;
-        }
-
-        let keys = Object.keys(parsed);
-
-        for (let i = 0; i < keys.length; i++) {
-            let email = keys[i].trim().toLowerCase();
-            banks[email] = normalizeBankState(parsed[keys[i]]);
-        }
-
-        return;
-    }
-
-    let legacyRaw;
-
-    try {
-        legacyRaw = localStorage.getItem(STORAGE_BANK);
-    } catch (error) {
+    if (!isValidBankState(stored.value)) {
         bankLoadError = true;
-        setStorageMessage("Не удалось прочитать банковские счета (os_bank).", true);
+        setStorageMessage("Сохранённое банковское состояние (os_bank) имеет неверный формат. Счета не перезаписаны.", true);
         return;
     }
 
-    if (legacyRaw === null) {
-        return;
-    }
-
-    let legacy;
-
-    try {
-        legacy = JSON.parse(legacyRaw);
-    } catch (error) {
-        bankLoadError = true;
-        setStorageMessage("Сохранённые банковские счета повреждены. Начальные значения не записываются.", true);
-        return;
-    }
-
-    if (!isValidBankState(legacy)) {
-        bankLoadError = true;
-        setStorageMessage("Сохранённое банковское состояние имеет неверный формат. Счета не перезаписаны.", true);
-        return;
-    }
-
-    banks[legacy.userEmail.trim().toLowerCase()] = normalizeBankState(legacy);
-    saveJSON(STORAGE_BANKS, banks);
+    bank = normalizeBankState(stored.value);
 }
 
 function createInitialBankState(email) {
@@ -996,21 +1000,17 @@ function ensureBankState() {
         return false;
     }
 
-    if (Object.prototype.hasOwnProperty.call(banks, profile.email)) {
-        bank = normalizeBankState(banks[profile.email]);
+    if (bank !== null) {
+        bank = normalizeBankState(bank);
     } else {
         let initial = createInitialBankState(profile.email);
-        let nextBanks = copyBanks();
-        nextBanks[profile.email] = initial;
 
-        if (!saveJSON(STORAGE_BANKS, nextBanks)) {
+        if (!saveJSON(STORAGE_BANK, initial)) {
             setMessage(bankMessageElement, "Не удалось создать учебные счета. Проверьте localStorage.", true);
             renderBank();
             return false;
         }
 
-        banks = nextBanks;
-        saveJSON(STORAGE_BANK, initial);
         bank = initial;
     }
 
@@ -1068,6 +1068,11 @@ function readAmount(input, messageElement) {
         return null;
     }
 
+    if (!/^\d+$/.test(text)) {
+        setMessage(messageElement, "Сумма должна быть целым положительным числом (например, 500).", true);
+        return null;
+    }
+
     let amount = Number(text);
 
     if (!Number.isSafeInteger(amount) || amount <= 0) {
@@ -1115,15 +1120,12 @@ function commitBankState(nextState) {
     }
 
     let normalized = normalizeBankState(nextState);
-    let nextBanks = copyBanks();
-    nextBanks[normalized.userEmail] = normalized;
 
-    if (!saveJSON(STORAGE_BANKS, nextBanks)) {
+    if (!saveJSON(STORAGE_BANK, normalized)) {
+        setMessage(bankMessageElement, "Не удалось сохранить банковские счета в localStorage. Данные не изменены.", true);
         return false;
     }
 
-    saveJSON(STORAGE_BANK, normalized);
-    banks = nextBanks;
     bank = normalized;
     renderBank();
     renderOrders();
@@ -1141,14 +1143,16 @@ function findPaymentTransaction(order) {
         return null;
     }
 
-    let state = banks[order.userEmail.trim().toLowerCase()];
-
-    if (state === undefined || state === null || !Array.isArray(state.transactions)) {
+    if (bank === null || bankLoadError || !Array.isArray(bank.transactions)) {
         return null;
     }
 
-    for (let i = 0; i < state.transactions.length; i++) {
-        let transaction = state.transactions[i];
+    if (bank.userEmail !== order.userEmail.trim().toLowerCase()) {
+        return null;
+    }
+
+    for (let i = 0; i < bank.transactions.length; i++) {
+        let transaction = bank.transactions[i];
 
         if (transaction.orderId === order.id &&
             (transaction.type === "PAYMENT_DEBIT" || transaction.type === "PAYMENT_CREDIT")) {
@@ -1193,15 +1197,18 @@ function renderBank() {
         creditAvailableElement.textContent = "—";
         transactionsListElement.innerHTML = "";
         transactionsEmptyElement.hidden = false;
-        transactionsEmptyElement.textContent = "Операций пока нет";
 
         if (!isLoggedIn || profile === null) {
+            transactionsEmptyElement.textContent = "Операций пока нет";
             setMessage(bankMessageElement, "Банк доступен только после учебного входа.", true);
         } else if (bankLoadError) {
+            transactionsEmptyElement.textContent = "История операций недоступна: os_bank повреждён";
             setMessage(bankMessageElement, "Сохранённые счета повреждены. Счета не перезаписаны, операции заблокированы.", true);
         } else if (bank === null) {
+            transactionsEmptyElement.textContent = "История операций недоступна: счета не инициализированы";
             setMessage(bankMessageElement, "Счета не инициализированы. Войдите в профиль заново.", true);
         } else {
+            transactionsEmptyElement.textContent = "История операций недоступна";
             setMessage(bankMessageElement, "Счета принадлежат другому учебному профилю. Операции недоступны.", true);
         }
 
@@ -1580,19 +1587,31 @@ function handleGoogleCredential(response) {
         return;
     }
 
-    let found = findProfileByEmail(email);
+    if (profileLoadError) {
+        setMessage(loginMessageElement, "Сохранённый профиль (os_profile) повреждён. Вход через Google недоступен, данные не перезаписаны.", true);
+        return;
+    }
 
-    if (found === null) {
+    let found = null;
+
+    if (savedProfile !== null) {
+        if (savedProfile.email !== email) {
+            setMessage(loginMessageElement,
+                "В этом браузере сохранён один учебный профиль: " + savedProfile.email + ". Вход через Google с другим email отклонён.",
+                true);
+            return;
+        }
+
+        found = copyProfile(savedProfile);
+    } else {
         found = { name: name, email: email };
-        let newProfiles = profiles.slice();
-        newProfiles.push(found);
 
-        if (!saveJSON(STORAGE_PROFILES, newProfiles)) {
+        if (!saveJSON(STORAGE_PROFILE, found)) {
             setMessage(loginMessageElement, "Не удалось сохранить профиль Google. Попробуйте ещё раз.", true);
             return;
         }
 
-        profiles = newProfiles;
+        savedProfile = copyProfile(found);
     }
 
     completeLogin(found);
@@ -2061,7 +2080,20 @@ function findCartIndex(productId) {
     return -1;
 }
 
+function requireCartWritable(messageElement) {
+    if (cartLoadError) {
+        setMessage(messageElement, "Сохранённая корзина (os_cart) повреждена или недоступна. Действие отклонено, данные не перезаписаны.", true);
+        return false;
+    }
+
+    return true;
+}
+
 function addProductToCart(productId, messageElement) {
+    if (!requireCartWritable(messageElement)) {
+        return;
+    }
+
     let product = findProductById(productId);
 
     if (product === null) {
@@ -2096,36 +2128,74 @@ function addToCart() {
 }
 
 function cartHasUnavailable() {
-    for (let i = 0; i < cart.length; i++) {
-        let product = findProductById(cart[i].productId);
+    let data = calculateCart();
 
-        if (product === null || product.isArchived) {
-            return true;
+    return data.unavailableCount > 0 || data.lines.length !== cart.length;
+}
+
+function calculateCart() {
+    let lines = [];
+    let units = 0;
+    let total = 0;
+    let unavailableCount = 0;
+
+    for (let i = 0; i < cart.length; i++) {
+        let item = cart[i];
+        let product = findProductById(item.productId);
+        let unavailable = product === null || product.isArchived;
+        let lineTotal = unavailable ? 0 : product.price * item.quantity;
+
+        lines.push({
+            productId: item.productId,
+            quantity: item.quantity,
+            product: product,
+            unavailable: unavailable,
+            lineTotal: lineTotal
+        });
+        units = units + item.quantity;
+
+        if (unavailable) {
+            unavailableCount++;
+        } else {
+            total = total + lineTotal;
         }
     }
 
-    return false;
+    return {
+        lines: lines,
+        positions: cart.length,
+        units: units,
+        total: total,
+        unavailableCount: unavailableCount
+    };
 }
 
 function updateCart() {
     cartListElement.innerHTML = "";
 
-    let units = 0;
-    let total = 0;
-    let unavailableCount = 0;
+    if (cartLoadError) {
+        cartListElement.textContent = "Сохранённая корзина (os_cart) повреждена. Данные не перезаписаны.";
+        positionsElement.textContent = "—";
+        unitsElement.textContent = "—";
+        totalElement.textContent = "—";
+        topCartCountElement.textContent = "—";
+        setMessage(cartWarningElement, "Корзина недоступна: исправьте или очистите os_cart вручную.", true);
+        return;
+    }
 
-    if (cart.length === 0) {
+    let data = calculateCart();
+
+    if (data.lines.length === 0) {
         cartListElement.textContent = "Корзина пуста";
     } else {
-        for (let i = 0; i < cart.length; i++) {
-            let item = cart[i];
-            let product = findProductById(item.productId);
-            let unavailable = product === null || product.isArchived;
+        for (let i = 0; i < data.lines.length; i++) {
+            let line = data.lines[i];
+            let product = line.product;
 
             let row = document.createElement("div");
             row.className = "cart-item";
 
-            if (unavailable) {
+            if (line.unavailable) {
                 row.classList.add("cart-unavailable");
             }
 
@@ -2139,14 +2209,14 @@ function updateCart() {
 
             let name = document.createElement("strong");
             name.className = "item-name";
-            name.textContent = product === null ? "Товар не найден (ID " + item.productId + ")" : product.name;
+            name.textContent = product === null ? "Товар не найден (ID " + line.productId + ")" : product.name;
             info.appendChild(name);
 
             let meta = document.createElement("span");
             meta.className = "item-meta";
 
             if (product === null) {
-                meta.textContent = "ID " + item.productId + " • позиция недоступна";
+                meta.textContent = "ID " + line.productId + " • позиция недоступна";
             } else if (product.isArchived) {
                 meta.textContent = "ID " + product.id + " • " + product.category + " • снят с продажи";
             } else {
@@ -2158,13 +2228,13 @@ function updateCart() {
 
             let qty = document.createElement("span");
             qty.className = "item-qty";
-            qty.textContent = "× " + item.quantity;
+            qty.textContent = "× " + line.quantity;
             row.appendChild(qty);
 
-            let line = document.createElement("span");
-            line.className = "item-total";
-            line.textContent = unavailable ? "недоступно" : formatPrice(product.price * item.quantity);
-            row.appendChild(line);
+            let totalLine = document.createElement("span");
+            totalLine.className = "item-total";
+            totalLine.textContent = line.unavailable ? "недоступно" : formatPrice(line.lineTotal);
+            row.appendChild(totalLine);
 
             let remove = document.createElement("button");
             remove.type = "button";
@@ -2174,29 +2244,21 @@ function updateCart() {
                 return function () {
                     removeFromCart(id);
                 };
-            })(item.productId));
+            })(line.productId));
             row.appendChild(remove);
 
             cartListElement.appendChild(row);
-
-            units = units + item.quantity;
-
-            if (unavailable) {
-                unavailableCount = unavailableCount + 1;
-            } else {
-                total = total + product.price * item.quantity;
-            }
         }
     }
 
-    positionsElement.textContent = cart.length;
-    unitsElement.textContent = units;
-    totalElement.textContent = formatPrice(total);
-    topCartCountElement.textContent = units;
+    positionsElement.textContent = data.positions;
+    unitsElement.textContent = data.units;
+    totalElement.textContent = formatPrice(data.total);
+    topCartCountElement.textContent = data.units;
 
-    if (unavailableCount > 0) {
+    if (data.unavailableCount > 0) {
         setMessage(cartWarningElement,
-            "В корзине есть недоступные товары (" + unavailableCount + "). Удалите их или восстановите товар в админ-панели — оформление заказа заблокировано.",
+            "В корзине есть недоступные товары (" + data.unavailableCount + "). Удалите их или восстановите товар в админ-панели — оформление заказа заблокировано.",
             true);
     } else {
         setMessage(cartWarningElement, "", true);
@@ -2206,41 +2268,21 @@ function updateCart() {
 }
 
 function saveCartState() {
-    if (profile !== null && isLoggedIn) {
-        carts[profile.email] = copyCart(cart);
-    } else {
-        carts.guest = copyCart(cart);
-        saveJSON(STORAGE_CART, carts.guest);
+    if (cartLoadError) {
+        return false;
     }
 
-    saveJSON(STORAGE_CARTS, carts);
-}
-
-function activateUserCart(email) {
-    let key = email.trim().toLowerCase();
-    let userCart = sanitizeCart(carts[key] || []);
-    let guestCart = sanitizeCart(carts.guest || []);
-
-    if (guestCart.length > 0) {
-        userCart = mergeCartItems(userCart, guestCart);
-        carts.guest = [];
-        saveJSON(STORAGE_CART, []);
-    }
-
-    carts[key] = copyCart(userCart);
-    cart = copyCart(userCart);
-    updateCart();
+    return saveJSON(STORAGE_CART, copyCart(cart));
 }
 
 function completeLogin(userProfile) {
     resetAdminMode();
-    profile = userProfile;
+    profile = copyProfile(userProfile);
     isLoggedIn = true;
-    saveJSON(STORAGE_PROFILE, userProfile);
     registerForm.reset();
     loginForm.reset();
-    activateUserCart(profile.email);
     ensureBankState();
+    updateCart();
     renderAccount();
     renderOrders();
     renderBank();
@@ -2248,17 +2290,10 @@ function completeLogin(userProfile) {
 }
 
 function leaveUser(message) {
-    if (profile !== null && isLoggedIn) {
-        carts[profile.email] = copyCart(cart);
-    }
-
     disableGoogleAutoSelect();
     resetAdminMode();
     profile = null;
     isLoggedIn = false;
-    bank = null;
-    cart = sanitizeCart(carts.guest || []);
-    saveJSON(STORAGE_CARTS, carts);
     updateCart();
     registerForm.reset();
     loginForm.reset();
@@ -2269,31 +2304,11 @@ function leaveUser(message) {
     setMessage(accountMessageElement, message, false);
 }
 
-function renderProfiles() {
-    profilesListElement.innerHTML = "";
-    profilesBlockElement.hidden = profiles.length === 0;
-
-    for (let i = 0; i < profiles.length; i++) {
-        let savedProfile = profiles[i];
-        let button = document.createElement("button");
-        button.type = "button";
-        button.className = "profile-btn";
-        button.textContent = savedProfile.name + " — " + savedProfile.email;
-        button.addEventListener("click", function () {
-            if (isLoggedIn) {
-                return;
-            }
-
-            completeLogin(savedProfile);
-            setMessage(accountMessageElement,
-                "Вы вошли как " + savedProfile.name + " (" + savedProfile.email + ").",
-                false);
-        });
-        profilesListElement.appendChild(button);
-    }
-}
-
 function changeQuantity(productId, delta) {
+    if (!requireCartWritable(cartMessageElement)) {
+        return;
+    }
+
     let index = findCartIndex(productId);
 
     if (index === -1) {
@@ -2315,6 +2330,10 @@ function changeQuantity(productId, delta) {
 }
 
 function removeFromCart(productId) {
+    if (!requireCartWritable(cartMessageElement)) {
+        return;
+    }
+
     let index = findCartIndex(productId);
 
     if (index === -1) {
@@ -2328,6 +2347,10 @@ function removeFromCart(productId) {
 }
 
 function clearCart() {
+    if (!requireCartWritable(cartMessageElement)) {
+        return;
+    }
+
     if (cart.length === 0) {
         setMessage(cartMessageElement, "Корзина уже пуста.", true);
         return;
@@ -2365,14 +2388,24 @@ function renderAccount() {
     navBankButton.disabled = !isLoggedIn || profile === null;
 
     if (!isLoggedIn || profile === null) {
+        topUserElement.textContent = "Гость";
         accountGuestElement.hidden = false;
         accountUserElement.hidden = true;
         ordersCountElement.textContent = "";
         accountEmptyElement.textContent = "";
-        renderProfiles();
+
+        if (profileLoadError) {
+            savedProfileHintElement.textContent = "Сохранённый профиль (os_profile) повреждён: регистрация и вход заблокированы, данные не перезаписаны.";
+        } else if (savedProfile !== null) {
+            savedProfileHintElement.textContent = "Сохранённый профиль: " + savedProfile.name + " — " + savedProfile.email + ". Введите этот email для входа.";
+        } else {
+            savedProfileHintElement.textContent = "Учебный профиль ещё не создан. Зарегистрируйтесь один раз, чтобы открыть банк, историю и Checkout.";
+        }
+
         return;
     }
 
+    topUserElement.textContent = profile.name;
     accountGuestElement.hidden = true;
     accountUserElement.hidden = false;
     accountTitleElement.textContent = "Кабинет: " + profile.name;
@@ -2401,29 +2434,38 @@ function handleRegister(event) {
         return;
     }
 
-    let existing = findProfileByEmail(email);
+    if (profileLoadError) {
+        setMessage(registerMessageElement, "Сохранённый профиль (os_profile) повреждён. Регистрация недоступна, данные не перезаписаны.", true);
+        return;
+    }
 
-    if (existing !== null) {
-        loginEmailInput.value = existing.email;
-        setMessage(registerMessageElement,
-            "Профиль с email " + email + " уже существует. Войдите под ним или укажите другой email.",
-            true);
+    if (savedProfile !== null) {
+        loginEmailInput.value = savedProfile.email;
+
+        if (savedProfile.email === email) {
+            setMessage(registerMessageElement,
+                "Профиль с email " + email + " уже существует. Войдите под ним.",
+                true);
+        } else {
+            setMessage(registerMessageElement,
+                "В этом браузере уже сохранён один учебный профиль (" + savedProfile.email + "). Новый профиль не создан.",
+                true);
+        }
+
         return;
     }
 
     let newProfile = { name: name, email: email };
-    let newProfiles = profiles.slice();
-    newProfiles.push(newProfile);
 
-    if (!saveJSON(STORAGE_PROFILES, newProfiles)) {
+    if (!saveJSON(STORAGE_PROFILE, newProfile)) {
         setMessage(registerMessageElement, "Не удалось сохранить профиль. Попробуйте ещё раз.", true);
         return;
     }
 
-    profiles = newProfiles;
+    savedProfile = copyProfile(newProfile);
     completeLogin(newProfile);
     setMessage(accountMessageElement,
-        "Профиль создан. Вы вошли как " + newProfile.name + " (" + newProfile.email + ").",
+        "Профиль создан и сохранён в os_profile. Вы вошли как " + newProfile.name + " (" + newProfile.email + ").",
         false);
 }
 
@@ -2438,65 +2480,57 @@ function handleLogin(event) {
         return;
     }
 
-    let found = findProfileByEmail(email);
-
-    if (found === null) {
-        setMessage(loginMessageElement, "Профиль не найден. Проверьте email или зарегистрируйтесь.", true);
+    if (profileLoadError) {
+        setMessage(loginMessageElement, "Сохранённый профиль (os_profile) повреждён. Вход недоступен, данные не перезаписаны.", true);
         return;
     }
 
-    completeLogin(found);
-    setMessage(accountMessageElement, "Вы вошли как " + found.name + " (" + found.email + ").", false);
+    if (savedProfile === null) {
+        setMessage(loginMessageElement, "Профиль не найден. Сначала зарегистрируйтесь.", true);
+        return;
+    }
+
+    if (email !== savedProfile.email) {
+        setMessage(loginMessageElement,
+            "Профиль с email " + email + " не найден. Сохранённый профиль: " + savedProfile.email + ".",
+            true);
+        return;
+    }
+
+    completeLogin(savedProfile);
+    setMessage(accountMessageElement, "Вы вошли как " + savedProfile.name + " (" + savedProfile.email + ").", false);
 }
 
 function handleLogout() {
     leaveUser("Вы вышли из учебного профиля. Каталог и корзина доступны без входа.");
 }
 
-function handleSwitchUser() {
-    leaveUser("Выберите сохранённый профиль или войдите под другим email.");
-    loginEmailInput.focus();
-}
-
 function renderCheckoutPreview() {
     checkoutPreview.innerHTML = "";
-    let total = 0;
-    let lines = [];
+    let data = calculateCart();
 
-    for (let i = 0; i < cart.length; i++) {
-        let item = cart[i];
-        let product = findProductById(item.productId);
+    for (let i = 0; i < data.lines.length; i++) {
+        let lineData = data.lines[i];
+        let product = lineData.product;
+        let text;
 
         if (product === null) {
-            lines.push({
-                text: "ID " + item.productId + " — товар не найден (" + item.quantity + " шт.)",
-                available: false
-            });
+            text = "ID " + lineData.productId + " — товар не найден (" + lineData.quantity + " шт.)";
         } else if (product.isArchived) {
-            lines.push({
-                text: product.name + " × " + item.quantity + " — снят с продажи",
-                available: false
-            });
+            text = product.name + " × " + lineData.quantity + " — снят с продажи";
         } else {
-            let lineTotal = product.price * item.quantity;
-            lines.push({
-                text: product.name + " × " + item.quantity + " = " + formatPrice(lineTotal),
-                available: true
-            });
-            total = total + lineTotal;
+            text = product.name + " × " + lineData.quantity + " = " + formatPrice(lineData.lineTotal);
         }
-    }
 
-    for (let i = 0; i < lines.length; i++) {
         let line = document.createElement("p");
-        line.className = lines[i].available ? "checkout-line" : "checkout-line checkout-line-bad";
-        line.textContent = lines[i].text;
+        line.className = lineData.unavailable ? "checkout-line checkout-line-bad" : "checkout-line";
+        line.textContent = text;
         checkoutPreview.appendChild(line);
     }
 
     let summary = document.createElement("p");
     summary.className = "checkout-total";
-    summary.textContent = "Предварительный итог: " + formatPrice(total);
+    summary.textContent = "Предварительный итог: " + formatPrice(data.total);
     checkoutPreview.appendChild(summary);
 }
 
@@ -2504,6 +2538,11 @@ function openCheckout() {
     setMessage(cartMessageElement, "", true);
     setMessage(checkoutMessageElement, "", true);
     checkoutSuccessElement.hidden = true;
+
+    if (!requireCartWritable(cartMessageElement)) {
+        checkoutPanel.hidden = true;
+        return;
+    }
 
     if (cart.length === 0) {
         checkoutPanel.hidden = true;
@@ -2550,14 +2589,23 @@ function openCheckout() {
 }
 
 function buildCheckoutItems() {
+    let data = calculateCart();
+
+    if (data.unavailableCount > 0 || data.lines.length !== cart.length) {
+        return null;
+    }
+
     let items = [];
-    let total = 0;
 
-    for (let i = 0; i < cart.length; i++) {
-        let product = findProductById(cart[i].productId);
-        let quantity = cart[i].quantity;
+    for (let i = 0; i < data.lines.length; i++) {
+        let line = data.lines[i];
+        let product = line.product;
 
-        if (product === null || product.isArchived || !Number.isInteger(quantity) || quantity <= 0) {
+        if (product === null ||
+            !Number.isInteger(line.quantity) ||
+            line.quantity <= 0 ||
+            !Number.isSafeInteger(product.price) ||
+            product.price <= 0) {
             return null;
         }
 
@@ -2565,12 +2613,11 @@ function buildCheckoutItems() {
             productId: product.id,
             name: product.name,
             price: product.price,
-            quantity: quantity
+            quantity: line.quantity
         });
-        total = total + product.price * quantity;
     }
 
-    return { items: items, total: total };
+    return { items: items, total: data.total };
 }
 
 function handleCheckoutSubmit(event) {
@@ -2793,11 +2840,13 @@ function renderOrders() {
             info.textContent = "Банковская операция №" + paymentTransaction.id +
                 " • проценты: " + formatPrice(paymentTransaction.interest);
             card.appendChild(info);
-        } else if (paid === false) {
+        }
+
+        if (paid !== null) {
             let payButton = document.createElement("button");
             payButton.type = "button";
             payButton.className = "pay-order-btn";
-            payButton.textContent = "Оплатить";
+            payButton.textContent = paid ? "Оплатить повторно" : "Оплатить";
             payButton.addEventListener("click", function () {
                 payOrder(order, ordersMessageElement);
             });
@@ -3234,22 +3283,6 @@ function productUsedInCarts(productId) {
         }
     }
 
-    let keys = Object.keys(carts);
-
-    for (let i = 0; i < keys.length; i++) {
-        let items = carts[keys[i]];
-
-        if (!Array.isArray(items)) {
-            continue;
-        }
-
-        for (let j = 0; j < items.length; j++) {
-            if (items[j].productId === productId) {
-                return true;
-            }
-        }
-    }
-
     return false;
 }
 
@@ -3623,7 +3656,7 @@ function renderAdminOrders() {
     let warnings = [];
 
     if (bankLoadError) {
-        warnings.push("банковские данные (os_banks) повреждены — статус оплаты недоступен");
+        warnings.push("банковские данные (os_bank) повреждены — статус оплаты недоступен");
     }
 
     if (orderAdminLoadError) {
@@ -3915,7 +3948,7 @@ function renderAnalytics() {
     }
 
     if (bankLoadError) {
-        errors.push("банк (os_banks)");
+        errors.push("банк (os_bank)");
     }
 
     topProductsListElement.innerHTML = "";
@@ -4151,7 +4184,6 @@ topupForm.addEventListener("submit", handleTopUp);
 creditToDebitForm.addEventListener("submit", handleCreditToDebit);
 debitToCreditForm.addEventListener("submit", handleDebitToCredit);
 document.querySelector("#logout").addEventListener("click", handleLogout);
-document.querySelector("#switch-user").addEventListener("click", handleSwitchUser);
 document.querySelector("#go-bank").addEventListener("click", function () {
     showView("bank");
 });
@@ -4198,6 +4230,8 @@ document.querySelector("#logo-home").addEventListener("click", function () {
 });
 
 async function init() {
+    migrateLegacyStorage();
+
     let hasStoredCatalog = false;
 
     try {

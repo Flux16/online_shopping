@@ -96,7 +96,18 @@ body {
 .topbar-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
+}
+
+.top-user {
+    padding: 6px 12px;
+    border: 1px solid #ffe0cc;
+    border-radius: 999px;
+    background-color: #fffaf7;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
 }
 
 .topbar-btn {
@@ -916,42 +927,6 @@ input[type="radio"] {
 .google-note {
     margin: 6px 0 0;
     font-size: 12px;
-}
-
-.profiles {
-    margin-top: 16px;
-    padding: 16px;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    background-color: #fafbfc;
-}
-
-.profiles h3 {
-    margin-top: 0;
-}
-
-.profiles-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 10px;
-}
-
-.profile-btn {
-    padding: 8px 14px;
-    border: 1px solid #e5e7eb;
-    border-radius: 10px;
-    background-color: #ffffff;
-    color: var(--ink);
-    font-size: 13px;
-    font-weight: 600;
-}
-
-.profile-btn:hover {
-    border-color: #ffb38a;
-    background-color: var(--orange-soft);
-    color: var(--brand-dark);
-    filter: none;
 }
 
 .account-head {

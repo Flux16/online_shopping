@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Shopping — каталог, корзина, банк, админ-панель</title>
+    <title>Online Shopping — Frontend v6.0: полный цикл покупки</title>
     <meta name="google-client-id" content="957553257851-nr2cgbsuu7hprdnb93oul9e1970854bb.apps.googleusercontent.com">
     <meta name="google-allowed-email" content="">
-    <link rel="stylesheet" href="style.css?v=5.0.0">
+    <link rel="stylesheet" href="style.css?v=6.0.0">
 </head>
 <body>
     <header class="topbar">
@@ -15,8 +15,9 @@
                 <span class="logo-mark">OS</span>
                 <span class="logo-text">Online Shopping</span>
             </button>
-            <p class="topbar-tagline">Frontend v5.0 • магазин, банк и админ-панель</p>
+            <p class="topbar-tagline">Frontend v6.0 • полный цикл покупки и тестирование</p>
             <div class="topbar-actions">
+                <span class="top-user" id="top-user">Гость</span>
                 <button class="topbar-btn" id="top-cart-btn" type="button">
                     Корзина <span id="top-cart-count" class="badge">0</span>
                 </button>
@@ -57,8 +58,8 @@
                     <p>Каталог, корзина, учебный банк Debit и Credit, история заказов и панель администратора в одном проекте.</p>
                 </div>
                 <div class="hero-badge">
-                    <span>ТЗ №1–5</span>
-                    <strong>Frontend v5.0</strong>
+                    <span>ТЗ №1–6</span>
+                    <strong>Frontend v6.0</strong>
                 </div>
             </section>
 
@@ -176,7 +177,8 @@
                 <p id="account-message" class="message" role="alert"></p>
 
                 <div id="account-guest">
-                    <p class="hint">Учебная регистрация без пароля. Можно создать несколько профилей и переключаться между ними. У каждого профиля своя корзина и свои учебные счета.</p>
+                    <p class="hint">Один учебный профиль в одном браузере: регистрация без пароля, затем вход по email. Состояние входа временное, данные хранятся в localStorage.</p>
+                    <p id="saved-profile-hint" class="hint"></p>
 
                     <div class="auth-grid">
                         <form id="register-form" class="auth-form" novalidate>
@@ -202,12 +204,6 @@
                             <p id="login-message" class="message" role="alert"></p>
                         </form>
                     </div>
-
-                    <div id="profiles-block" class="profiles" hidden>
-                        <h3>Сохранённые профили</h3>
-                        <p class="hint">Нажмите на профиль, чтобы войти под ним. Корзина и счета у каждого свои.</p>
-                        <div id="profiles-list" class="profiles-list"></div>
-                    </div>
                 </div>
 
                 <div id="account-user" hidden>
@@ -224,7 +220,6 @@
                         <button id="go-bank" type="button">Банк</button>
                         <button id="go-orders" type="button">История заказов</button>
                         <button id="admin-mode" class="admin-btn" type="button">Режим администратора</button>
-                        <button id="switch-user" class="secondary" type="button">Сменить пользователя</button>
                         <button id="logout" class="secondary" type="button">Выйти</button>
                     </div>
                     <p class="hint">Режим администратора временный: он включается после учебного входа и сбрасывается при выходе или перезагрузке страницы.</p>
@@ -462,9 +457,9 @@
     </div>
 
     <footer class="footer">
-        <p>Online Shopping Frontend v5.0 — учебный проект. Все оплаты и счета являются имитацией.</p>
+        <p>Online Shopping Frontend v6.0 — учебный проект. Все оплаты и счета являются имитацией.</p>
     </footer>
 
-    <script src="script.js?v=5.0.1"></script>
+    <script src="script.js?v=6.0.0"></script>
 </body>
 </html>
