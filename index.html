@@ -17,6 +17,7 @@
             </button>
             <p class="topbar-tagline">Frontend v6.0 • полный цикл покупки и тестирование</p>
             <div class="topbar-actions">
+<!-- #6: имя пользователя в верхней панели -->
                 <span class="top-user" id="top-user">Гость</span>
                 <button class="topbar-btn" id="top-cart-btn" type="button">
                     Корзина <span id="top-cart-count" class="badge">0</span>
@@ -28,9 +29,11 @@
             <button class="nav-btn active" data-view="catalog" type="button">Каталог</button>
             <button class="nav-btn" data-view="cart" type="button">Корзина</button>
             <button class="nav-btn" data-view="account" type="button">Личный кабинет</button>
+<!-- #4: доступ к банку и истории заказов -->
             <button class="nav-btn" data-view="bank" id="nav-bank" type="button" disabled>Банк</button>
             <button class="nav-btn" data-view="orders" id="nav-orders" type="button" disabled>История заказов</button>
         </nav>
+<!-- #5: навигация админ-панели -->
         <nav class="nav admin-nav" id="admin-nav" aria-label="Админ-панель" hidden>
             <span class="admin-nav-label">Админ-панель</span>
             <button class="nav-btn admin-nav-btn" data-view="admin-products" type="button">Товары</button>
@@ -42,6 +45,7 @@
     </header>
 
     <div class="container">
+<!-- #5: плашка режима администратора -->
         <div id="admin-bar" class="admin-bar" hidden>
             <span class="admin-bar-title">Режим администратора включён</span>
             <span class="admin-bar-hint">Изменения сохраняются в localStorage и видны покупателю сразу.</span>
@@ -51,6 +55,7 @@
 
         <p id="storage-message" class="message" role="alert"></p>
 
+<!-- #1–3: каталог, фильтры и поиск -->
         <div id="view-catalog" class="view active">
             <section class="hero">
                 <div class="hero-text">
@@ -113,6 +118,7 @@
             </section>
         </div>
 
+<!-- #1–3: корзина и Checkout -->
         <div id="view-cart" class="view">
             <section class="panel">
                 <h2>Корзина</h2>
@@ -171,6 +177,7 @@
             </section>
         </div>
 
+<!-- #1–3: личный кабинет; Google-вход — #4; подсказка профиля — #6 -->
         <div id="view-account" class="view">
             <section class="panel">
                 <h2>Личный кабинет</h2>
@@ -178,6 +185,7 @@
 
                 <div id="account-guest">
                     <p class="hint">Один учебный профиль в одном браузере: регистрация без пароля, затем вход по email. Состояние входа временное, данные хранятся в localStorage.</p>
+<!-- #6: подсказка о сохранённом профиле -->
                     <p id="saved-profile-hint" class="hint"></p>
 
                     <div class="auth-grid">
@@ -199,6 +207,7 @@
                                 <input type="email" id="login-email" placeholder="student@example.com">
                             </label>
                             <button type="submit">Войти</button>
+<!-- #4: вход через Google -->
                             <div id="google-signin" class="google-signin" hidden></div>
                             <p id="google-signin-note" class="hint google-note"></p>
                             <p id="login-message" class="message" role="alert"></p>
@@ -227,6 +236,7 @@
             </section>
         </div>
 
+<!-- #4: учебный банк Debit/Credit и история операций -->
         <div id="view-bank" class="view">
             <section class="panel">
                 <h2>Банк</h2>
@@ -295,6 +305,7 @@
             </section>
         </div>
 
+<!-- #1–3: история заказов; оплата — #4; стадии — #5; повторная оплата — #6 -->
         <div id="view-orders" class="view">
             <section class="panel">
                 <h2>История заказов</h2>
@@ -303,6 +314,7 @@
             </section>
         </div>
 
+<!-- #5: админ-панель — товары -->
         <div id="view-admin-products" class="view">
             <section class="panel">
                 <div class="section-head">
@@ -362,6 +374,7 @@
             </section>
         </div>
 
+<!-- #5: админ-панель — категории -->
         <div id="view-admin-categories" class="view">
             <section class="panel">
                 <h2>Категории</h2>
@@ -379,6 +392,7 @@
             </section>
         </div>
 
+<!-- #5: админ-панель — заказы и стадии -->
         <div id="view-admin-orders" class="view">
             <section class="panel">
                 <h2>Заказы</h2>
@@ -408,6 +422,7 @@
             </section>
         </div>
 
+<!-- #5: админ-панель — аналитика -->
         <div id="view-admin-analytics" class="view">
             <section class="panel">
                 <h2>Аналитика</h2>
