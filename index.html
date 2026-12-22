@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Online Shopping — Frontend v6.0: полный цикл покупки</title>
+    <title>Online Shopping — Frontend v7.0: полный цикл покупки</title>
     <meta name="google-client-id" content="957553257851-nr2cgbsuu7hprdnb93oul9e1970854bb.apps.googleusercontent.com">
     <meta name="google-allowed-email" content="">
-    <link rel="stylesheet" href="style.css?v=6.0.0">
+    <link rel="stylesheet" href="style.css?v=7.0.0">
 </head>
 <body>
     <header class="topbar">
@@ -15,7 +15,7 @@
                 <span class="logo-mark">OS</span>
                 <span class="logo-text">Online Shopping</span>
             </button>
-            <p class="topbar-tagline">Frontend v6.0 • полный цикл покупки и тестирование</p>
+            <p class="topbar-tagline">Frontend v7.0 • полный цикл покупки и тестирование</p>
             <div class="topbar-actions">
 <!-- #6: имя пользователя в верхней панели -->
                 <span class="top-user" id="top-user">Гость</span>
@@ -64,7 +64,7 @@
                 </div>
                 <div class="hero-badge">
                     <span>ТЗ №1–6</span>
-                    <strong>Frontend v6.0</strong>
+                    <strong>Frontend v7.0</strong>
                 </div>
             </section>
 
@@ -472,9 +472,10 @@
     </div>
 
     <footer class="footer">
-        <p>Online Shopping Frontend v6.0 — учебный проект. Все оплаты и счета являются имитацией.</p>
+        <p>Online Shopping Frontend v7.0 — учебный проект. Все оплаты и счета являются имитацией.</p>
     </footer>
 
-    <script src="script.js?v=6.0.0"></script>
+    <!-- #7: единственная точка входа — ES-модуль js/main.js; старая версия лежит в legacy/ и не подключена -->
+    <script type="module" src="./js/main.js"></script>
 </body>
 </html>

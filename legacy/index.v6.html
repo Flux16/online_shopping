@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Shopping — Frontend v6.0: полный цикл покупки</title>
+    <meta name="google-client-id" content="957553257851-nr2cgbsuu7hprdnb93oul9e1970854bb.apps.googleusercontent.com">
+    <meta name="google-allowed-email" content="">
+    <link rel="stylesheet" href="style.css?v=6.0.0">
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <button class="logo" id="logo-home" type="button" title="На главную">
+                <span class="logo-mark">OS</span>
+                <span class="logo-text">Online Shopping</span>
+            </button>
+            <p class="topbar-tagline">Frontend v6.0 • полный цикл покупки и тестирование</p>
+            <div class="topbar-actions">
+<!-- #6: имя пользователя в верхней панели -->
+                <span class="top-user" id="top-user">Гость</span>
+                <button class="topbar-btn" id="top-cart-btn" type="button">
+                    Корзина <span id="top-cart-count" class="badge">0</span>
+                </button>
+                <button class="topbar-btn" id="top-account-btn" type="button">Личный кабинет</button>
+            </div>
+        </div>
+        <nav class="nav" aria-label="Разделы сайта">
+            <button class="nav-btn active" data-view="catalog" type="button">Каталог</button>
+            <button class="nav-btn" data-view="cart" type="button">Корзина</button>
+            <button class="nav-btn" data-view="account" type="button">Личный кабинет</button>
+<!-- #4: доступ к банку и истории заказов -->
+            <button class="nav-btn" data-view="bank" id="nav-bank" type="button" disabled>Банк</button>
+            <button class="nav-btn" data-view="orders" id="nav-orders" type="button" disabled>История заказов</button>
+        </nav>
+<!-- #5: навигация админ-панели -->
+        <nav class="nav admin-nav" id="admin-nav" aria-label="Админ-панель" hidden>
+            <span class="admin-nav-label">Админ-панель</span>
+            <button class="nav-btn admin-nav-btn" data-view="admin-products" type="button">Товары</button>
+            <button class="nav-btn admin-nav-btn" data-view="admin-categories" type="button">Категории</button>
+            <button class="nav-btn admin-nav-btn" data-view="admin-orders" type="button">Заказы</button>
+            <button class="nav-btn admin-nav-btn" data-view="admin-analytics" type="button">Аналитика</button>
+            <button class="admin-exit" id="admin-exit" type="button">Выйти из режима</button>
+        </nav>
+    </header>
+
+    <div class="container">
+<!-- #5: плашка режима администратора -->
+        <div id="admin-bar" class="admin-bar" hidden>
+            <span class="admin-bar-title">Режим администратора включён</span>
+            <span class="admin-bar-hint">Изменения сохраняются в localStorage и видны покупателю сразу.</span>
+            <button class="admin-exit" id="admin-exit-2" type="button">Выйти из режима</button>
+            <p id="admin-mode-message" class="message" role="alert"></p>
+        </div>
+
+        <p id="storage-message" class="message" role="alert"></p>
+
+<!-- #1–3: каталог, фильтры и поиск -->
+        <div id="view-catalog" class="view active">
+            <section class="hero">
+                <div class="hero-text">
+                    <h1>Онлайн-шопинг с доставкой</h1>
+                    <p>Каталог, корзина, учебный банк Debit и Credit, история заказов и панель администратора в одном проекте.</p>
+                </div>
+                <div class="hero-badge">
+                    <span>ТЗ №1–6</span>
+                    <strong>Frontend v6.0</strong>
+                </div>
+            </section>
+
+            <section class="panel filters-panel">
+                <h2>Фильтры</h2>
+                <div id="category-buttons" class="chips"></div>
+
+                <div class="fields">
+                    <label>Поиск
+                        <input type="text" id="search-input" placeholder="Например, наушники">
+                    </label>
+                    <label>Цена от, ₽
+                        <input type="text" inputmode="decimal" id="min-price" placeholder="0">
+                    </label>
+                    <label>Цена до, ₽
+                        <input type="text" inputmode="decimal" id="max-price" placeholder="100000">
+                    </label>
+                </div>
+
+                <div class="buttons">
+                    <button id="apply-filters" type="button">Применить</button>
+                    <button id="reset-filters" class="secondary" type="button">Сбросить фильтры</button>
+                    <button class="sort-btn" data-sort="asc" type="button">Сначала дешевле</button>
+                    <button class="sort-btn" data-sort="desc" type="button">Сначала дороже</button>
+                </div>
+
+                <p id="filter-message" class="message" role="alert"></p>
+            </section>
+
+            <section class="panel">
+                <div class="section-head">
+                    <h2>Каталог товаров</h2>
+                    <p id="counter"></p>
+                </div>
+                <div id="catalog" class="catalog"></div>
+            </section>
+
+            <section class="panel">
+                <h2>Информация о товаре</h2>
+                <div class="fields">
+                    <label>ID товара
+                        <input type="number" id="details-id" min="1" placeholder="7">
+                    </label>
+                    <button id="show-details" type="button">Подробнее</button>
+                </div>
+                <p id="details-message" class="message" role="alert"></p>
+                <div id="product-details" class="details">Товар не выбран</div>
+                <div class="buttons">
+                    <button id="add-to-cart" type="button">Добавить в корзину</button>
+                </div>
+            </section>
+        </div>
+
+<!-- #1–3: корзина и Checkout -->
+        <div id="view-cart" class="view">
+            <section class="panel">
+                <h2>Корзина</h2>
+                <div id="cart-list" class="cart-list">Корзина пуста</div>
+                <p id="cart-warning" class="message" role="alert"></p>
+                <div class="cart-summary">
+                    <span>Позиций: <strong id="positions-count">0</strong></span>
+                    <span>Единиц: <strong id="units-count">0</strong></span>
+                    <span class="cart-total">Итого: <strong id="cart-total">0 ₽</strong></span>
+                </div>
+                <div class="buttons">
+                    <button id="checkout-start" type="button">Оформить заказ</button>
+                    <button id="clear-cart" class="danger" type="button">Очистить корзину</button>
+                </div>
+
+                <div class="fields cart-actions">
+                    <label>ID позиции
+                        <input type="number" id="cart-action-id" min="1" placeholder="7">
+                    </label>
+                    <button id="cart-minus" type="button" title="Уменьшить количество">−</button>
+                    <button id="cart-plus" type="button" title="Увеличить количество">+</button>
+                    <button id="cart-remove" class="danger" type="button">Удалить</button>
+                </div>
+                <p id="cart-message" class="message" role="alert"></p>
+
+                <div id="checkout-panel" class="checkout" hidden>
+                    <h3>Оформление заказа</h3>
+                    <div id="checkout-preview" class="details"></div>
+
+                    <form id="checkout-form" novalidate>
+                        <div class="fields">
+                            <label>Имя получателя
+                                <input type="text" id="checkout-name" placeholder="Алексей">
+                            </label>
+                            <label>Адрес доставки
+                                <input type="text" id="checkout-address" placeholder="Учебная, 10">
+                            </label>
+                        </div>
+
+                        <fieldset class="payment">
+                            <legend>Способ оплаты</legend>
+                            <label><input type="radio" name="payment" value="Debit"> Debit</label>
+                            <label><input type="radio" name="payment" value="Credit"> Credit</label>
+                        </fieldset>
+
+                        <div class="buttons">
+                            <button type="submit">Подтвердить заказ</button>
+                            <button type="button" id="checkout-back" class="secondary">Назад в корзину</button>
+                        </div>
+                    </form>
+
+                    <p id="checkout-message" class="message" role="alert"></p>
+                </div>
+
+                <div id="checkout-success" class="success" hidden></div>
+            </section>
+        </div>
+
+<!-- #1–3: личный кабинет; Google-вход — #4; подсказка профиля — #6 -->
+        <div id="view-account" class="view">
+            <section class="panel">
+                <h2>Личный кабинет</h2>
+                <p id="account-message" class="message" role="alert"></p>
+
+                <div id="account-guest">
+                    <p class="hint">Один учебный профиль в одном браузере: регистрация без пароля, затем вход по email. Состояние входа временное, данные хранятся в localStorage.</p>
+<!-- #6: подсказка о сохранённом профиле -->
+                    <p id="saved-profile-hint" class="hint"></p>
+
+                    <div class="auth-grid">
+                        <form id="register-form" class="auth-form" novalidate>
+                            <h3>Регистрация</h3>
+                            <label>Имя
+                                <input type="text" id="register-name" placeholder="Алексей">
+                            </label>
+                            <label>Email
+                                <input type="email" id="register-email" placeholder="student@example.com">
+                            </label>
+                            <button type="submit">Зарегистрироваться</button>
+                            <p id="register-message" class="message" role="alert"></p>
+                        </form>
+
+                        <form id="login-form" class="auth-form" novalidate>
+                            <h3>Вход</h3>
+                            <label>Email
+                                <input type="email" id="login-email" placeholder="student@example.com">
+                            </label>
+                            <button type="submit">Войти</button>
+<!-- #4: вход через Google -->
+                            <div id="google-signin" class="google-signin" hidden></div>
+                            <p id="google-signin-note" class="hint google-note"></p>
+                            <p id="login-message" class="message" role="alert"></p>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="account-user" hidden>
+                    <div class="account-head">
+                        <div class="account-avatar" id="account-avatar">A</div>
+                        <div>
+                            <h3 id="account-title"></h3>
+                            <p class="account-email">Email: <span id="account-email"></span></p>
+                            <p id="orders-count"></p>
+                            <p id="account-empty" class="hint"></p>
+                        </div>
+                    </div>
+                    <div class="buttons">
+                        <button id="go-bank" type="button">Банк</button>
+                        <button id="go-orders" type="button">История заказов</button>
+                        <button id="admin-mode" class="admin-btn" type="button">Режим администратора</button>
+                        <button id="logout" class="secondary" type="button">Выйти</button>
+                    </div>
+                    <p class="hint">Режим администратора временный: он включается после учебного входа и сбрасывается при выходе или перезагрузке страницы.</p>
+                </div>
+            </section>
+        </div>
+
+<!-- #4: учебный банк Debit/Credit и история операций -->
+        <div id="view-bank" class="view">
+            <section class="panel">
+                <h2>Банк</h2>
+                <p class="hint">Учебные счета. Реальные деньги, карты и платежи не используются.</p>
+                <p id="bank-message" class="message" role="alert"></p>
+
+                <div class="bank-cards">
+                    <div class="bank-card bank-card-debit">
+                        <span>Debit</span>
+                        <strong id="debit-balance">0 ₽</strong>
+                    </div>
+                    <div class="bank-card">
+                        <span>Кредитный лимит</span>
+                        <strong id="credit-limit">0 ₽</strong>
+                    </div>
+                    <div class="bank-card">
+                        <span>Задолженность</span>
+                        <strong id="credit-debt">0 ₽</strong>
+                    </div>
+                    <div class="bank-card">
+                        <span>Доступный кредит</span>
+                        <strong id="credit-available">0 ₽</strong>
+                    </div>
+                </div>
+
+                <div class="bank-grid">
+                    <div class="bank-operation">
+                        <h3>Пополнение Debit</h3>
+                        <form id="topup-form" novalidate>
+                            <label>Сумма, ₽
+                                <input type="text" id="topup-amount" inputmode="numeric" placeholder="5000">
+                            </label>
+                            <button type="submit">Пополнить</button>
+                        </form>
+                        <p id="topup-message" class="message" role="alert"></p>
+                    </div>
+
+                    <div class="bank-operation">
+                        <h3>Credit → Debit</h3>
+                        <p class="hint">Использование кредита с разовой надбавкой 10%.</p>
+                        <form id="credit-to-debit-form" novalidate>
+                            <label>Сумма перевода, ₽
+                                <input type="text" id="credit-to-debit-amount" inputmode="numeric" placeholder="2000">
+                            </label>
+                            <button type="submit">Перевести</button>
+                        </form>
+                        <p id="credit-to-debit-message" class="message" role="alert"></p>
+                    </div>
+
+                    <div class="bank-operation">
+                        <h3>Debit → Credit</h3>
+                        <p class="hint">Погашение долга без начисления новых процентов.</p>
+                        <form id="debit-to-credit-form" novalidate>
+                            <label>Сумма погашения, ₽
+                                <input type="text" id="debit-to-credit-amount" inputmode="numeric" placeholder="1000">
+                            </label>
+                            <button type="submit">Погасить</button>
+                        </form>
+                        <p id="debit-to-credit-message" class="message" role="alert"></p>
+                    </div>
+                </div>
+
+                <h3>История операций</h3>
+                <p id="transactions-empty" class="hint">Операций пока нет</p>
+                <div id="transactions-list" class="transactions-list"></div>
+            </section>
+        </div>
+
+<!-- #1–3: история заказов; оплата — #4; стадии — #5; повторная оплата — #6 -->
+        <div id="view-orders" class="view">
+            <section class="panel">
+                <h2>История заказов</h2>
+                <p id="orders-message" class="hint"></p>
+                <div id="orders-list" class="orders-list"></div>
+            </section>
+        </div>
+
+<!-- #5: админ-панель — товары -->
+        <div id="view-admin-products" class="view">
+            <section class="panel">
+                <div class="section-head">
+                    <h2>Товары</h2>
+                    <p id="products-count"></p>
+                </div>
+                <p id="products-message" class="message" role="alert"></p>
+                <div class="table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Название</th>
+                                <th>Категория</th>
+                                <th>Цена</th>
+                                <th>Состояние</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h2>Изменение существующего товара</h2>
+                <p class="hint">Можно нажать «Изменить» в строке таблицы или ввести ID товара вручную. ID нового товара назначается автоматически.</p>
+                <form id="product-lookup-form" class="inline-form" novalidate>
+                    <label>ID товара
+                        <input type="text" id="product-lookup-id" inputmode="numeric" placeholder="Например, 7">
+                    </label>
+                    <button type="submit" class="secondary">Найти и изменить</button>
+                </form>
+            </section>
+
+            <section class="panel">
+                <h2 id="product-form-title">Новый товар</h2>
+                <form id="product-form" novalidate>
+                    <input type="hidden" id="product-edit-id" value="">
+                    <div class="fields">
+                        <label>Название
+                            <input type="text" id="product-name" placeholder="Мышь">
+                        </label>
+                        <label>Категория
+                            <select id="product-category"></select>
+                        </label>
+                        <label>Цена, ₽
+                            <input type="text" id="product-price" inputmode="numeric" placeholder="1200">
+                        </label>
+                    </div>
+                    <div class="buttons">
+                        <button type="submit" id="product-save">Добавить товар</button>
+                        <button type="button" id="product-cancel" class="secondary" hidden>Отмена</button>
+                    </div>
+                    <p id="product-message" class="message" role="alert"></p>
+                </form>
+            </section>
+        </div>
+
+<!-- #5: админ-панель — категории -->
+        <div id="view-admin-categories" class="view">
+            <section class="panel">
+                <h2>Категории</h2>
+                <p class="hint">Переименование обновляет категорию у всех товаров, включая архивные. Удалить можно только пустую категорию.</p>
+                <p id="categories-message" class="message" role="alert"></p>
+
+                <form id="category-form" class="inline-form" novalidate>
+                    <label>Новая категория
+                        <input type="text" id="new-category-name" placeholder="Аксессуары">
+                    </label>
+                    <button type="submit">Добавить категорию</button>
+                </form>
+
+                <div id="categories-list" class="categories-list"></div>
+            </section>
+        </div>
+
+<!-- #5: админ-панель — заказы и стадии -->
+        <div id="view-admin-orders" class="view">
+            <section class="panel">
+                <h2>Заказы</h2>
+                <p class="hint">Оплата определяется только по банковской истории PAYMENT_DEBIT / PAYMENT_CREDIT. Вручную отметить заказ оплаченным нельзя.</p>
+                <p id="admin-orders-message" class="message" role="alert"></p>
+
+                <div class="fields">
+                    <label>Оплата
+                        <select id="orders-paid-filter">
+                            <option value="all">Все</option>
+                            <option value="paid">Оплаченные</option>
+                            <option value="unpaid">Неоплаченные</option>
+                        </select>
+                    </label>
+                    <label>Стадия обработки
+                        <select id="orders-stage-filter">
+                            <option value="all">Все</option>
+                            <option value="NEW">NEW — новый</option>
+                            <option value="PROCESSING">PROCESSING — в обработке</option>
+                            <option value="SHIPPED">SHIPPED — отправлен</option>
+                            <option value="COMPLETED">COMPLETED — завершён</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div id="admin-orders-list" class="admin-orders"></div>
+            </section>
+        </div>
+
+<!-- #5: админ-панель — аналитика -->
+        <div id="view-admin-analytics" class="view">
+            <section class="panel">
+                <h2>Аналитика</h2>
+                <p class="hint">Продажи считаются только по оплаченным заказам за всё время. Фильтры таблицы заказов на аналитику не влияют.</p>
+                <p id="analytics-message" class="message" role="alert"></p>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span>Активные товары</span>
+                        <strong id="stat-active-products">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span>Архивные товары</span>
+                        <strong id="stat-archived-products">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span>Всего заказов</span>
+                        <strong id="stat-total-orders">0</strong>
+                    </div>
+                    <div class="stat-card stat-paid">
+                        <span>Оплаченные заказы</span>
+                        <strong id="stat-paid-orders">0</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span>Неоплаченные заказы</span>
+                        <strong id="stat-unpaid-orders">0</strong>
+                    </div>
+                    <div class="stat-card stat-sales">
+                        <span>Сумма продаж</span>
+                        <strong id="stat-sales">0 ₽</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span>Средний чек</span>
+                        <strong id="stat-average">0 ₽</strong>
+                    </div>
+                    <div class="stat-card">
+                        <span>Продано единиц</span>
+                        <strong id="stat-units">0</strong>
+                    </div>
+                </div>
+
+                <h3>Популярные товары</h3>
+                <p id="top-products-empty" class="hint">Продаж пока нет</p>
+                <div id="top-products-list" class="top-products"></div>
+            </section>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <p>Online Shopping Frontend v6.0 — учебный проект. Все оплаты и счета являются имитацией.</p>
+    </footer>
+
+    <script src="script.js?v=6.0.0"></script>
+</body>
+</html>
