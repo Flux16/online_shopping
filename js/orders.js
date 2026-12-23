@@ -1,11 +1,11 @@
-// #7 / #1–3 / #4 / #5 / #6: заказы — создание со снимком данных и чтение истории.
-// Чистые функции над переданными заказами, профилем и корзиной.
-// Сохранение заказов выполняет store.commitOrders().
+
+
+
 
 import { ORDER_STATUS_CREATED } from "./constants.js";
 import { isValidOrder } from "./validators.js";
 
-// #1–3: заказы текущего пользователя (сначала новые)
+
 export function currentUserOrders(orders, profile) {
     let result = [];
 
@@ -26,7 +26,7 @@ export function currentUserOrders(orders, profile) {
     return result;
 }
 
-// #5 / #6: отбор корректных записей при загрузке os_orders
+
 export function filterValidOrders(parsed) {
     let valid = [];
     let invalid = false;
@@ -42,7 +42,7 @@ export function filterValidOrders(parsed) {
     return { orders: valid, hasInvalid: invalid };
 }
 
-// #1–3 / #4 / #5 / #6: поиск заказа по ID
+
 export function findOrderById(orders, id) {
     for (let i = 0; i < orders.length; i++) {
         if (orders[i].id === id) {
@@ -53,7 +53,7 @@ export function findOrderById(orders, id) {
     return null;
 }
 
-// #1–3 / #5: следующий номер заказа
+
 export function nextOrderId(orders) {
     let maxId = 0;
 
@@ -66,7 +66,7 @@ export function nextOrderId(orders) {
     return maxId + 1;
 }
 
-// #1–3 / #5 / #6: проверка полей оформления заказа
+
 export function validateCheckoutForm(input) {
     if (!input.loggedIn || input.profile === null) {
         return { ok: false, message: "Для оформления заказа выполните учебный вход." };
@@ -102,7 +102,7 @@ export function validateCheckoutForm(input) {
     return { ok: true };
 }
 
-// #1–3 / #4 / #5: создание заказа со снимком позиций и суммы
+
 export function buildOrder(orders, profile, checkoutData, paymentMethod) {
     let items = [];
 

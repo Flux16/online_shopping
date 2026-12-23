@@ -100,7 +100,7 @@ body {
     gap: 8px;
 }
 
-/* #6: имя пользователя в верхней панели */
+ 
 .top-user {
     padding: 6px 12px;
     border: 1px solid #ffe0cc;
@@ -331,7 +331,7 @@ button.danger:hover {
     color: #b9c0c9;
 }
 
-/* #5: навигация и плашка админ-панели */
+ 
 .admin-nav {
     display: flex;
     flex-wrap: wrap;
@@ -385,7 +385,7 @@ button.danger:hover {
     filter: none;
 }
 
-/* #5: плашка режима администратора */
+ 
 .admin-bar {
     display: flex;
     flex-wrap: wrap;
@@ -478,7 +478,7 @@ input[type="radio"] {
     accent-color: var(--orange);
 }
 
-/* #5: кнопки категорий в каталоге */
+ 
 .chips {
     display: flex;
     flex-wrap: wrap;
@@ -974,7 +974,7 @@ input[type="radio"] {
     font-size: 14px;
 }
 
-/* #5: кнопка включения режима администратора */
+ 
 .admin-btn {
     background: #1f2328;
     color: #ffb38a;
@@ -986,7 +986,7 @@ input[type="radio"] {
     filter: none;
 }
 
-/* #4: счета и операции учебного банка */
+ 
 .bank-cards {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -1029,7 +1029,7 @@ input[type="radio"] {
     color: #ffffff;
 }
 
-/* #4: формы банковских операций */
+ 
 .bank-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1065,7 +1065,7 @@ input[type="radio"] {
     font-size: 13px;
 }
 
-/* #4: история банковских операций */
+ 
 .transactions-list {
     margin-top: 10px;
 }
@@ -1139,7 +1139,7 @@ input[type="radio"] {
     font-weight: 700;
 }
 
-/* #5: стадии обработки заказов */
+ 
 .order-stage {
     display: flex;
     flex-wrap: wrap;
@@ -1194,7 +1194,7 @@ input[type="radio"] {
     border-radius: 12px;
 }
 
-/* #5: таблица товаров в админ-панели */
+ 
 .admin-table {
     width: 100%;
     min-width: 780px;
@@ -1315,7 +1315,7 @@ input[type="radio"] {
     font-size: 13px;
 }
 
-/* #5: заказы в админ-панели */
+ 
 .admin-orders {
     display: flex;
     flex-direction: column;
@@ -1394,7 +1394,7 @@ input[type="radio"] {
     padding: 8px 10px;
 }
 
-/* #5: карточки аналитики */
+ 
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(4, 1fr);
@@ -1443,7 +1443,7 @@ input[type="radio"] {
     color: var(--brand-dark);
 }
 
-/* #5: топ товаров в аналитике */
+ 
 .top-products {
     display: flex;
     flex-direction: column;

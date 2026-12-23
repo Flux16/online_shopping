@@ -1,6 +1,6 @@
-// #7 / #5 / #6 / #4: чистые проверки значений.
-// Функции получают значения и возвращают результат проверки:
-// не читают поля HTML, не обращаются к localStorage и не меняют состояние.
+
+
+
 
 import {
     FULFILLMENT_STATUSES,
@@ -9,7 +9,7 @@ import {
     TRANSACTION_TYPES
 } from "./constants.js";
 
-// #5: проверка товара из products.json
+
 export function isValidSeedProduct(item) {
     return item !== null &&
         typeof item === "object" &&
@@ -24,13 +24,13 @@ export function isValidSeedProduct(item) {
         item.price > 0;
 }
 
-// #5: проверка товара каталога
+
 export function isValidCatalogProduct(item) {
     return isValidSeedProduct(item) &&
         typeof item.isArchived === "boolean";
 }
 
-// #5: проверка структуры os_catalog
+
 export function isValidCatalog(data) {
     if (data === null || typeof data !== "object" || Array.isArray(data)) {
         return false;
@@ -100,7 +100,7 @@ export function isValidCatalog(data) {
     return true;
 }
 
-// #1–3 / #5: проверка структуры заказа
+
 export function isValidOrder(order) {
     return order !== null &&
         typeof order === "object" &&
@@ -113,12 +113,12 @@ export function isValidOrder(order) {
         typeof order.status === "string";
 }
 
-// #4: проверка корректности email
+
 export function isValidEmailText(value) {
     return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-// #4: проверка банковской операции
+
 export function isValidTransaction(transaction) {
     return transaction !== null &&
         typeof transaction === "object" &&
@@ -138,7 +138,7 @@ export function isValidTransaction(transaction) {
         transaction.debtAfter >= 0;
 }
 
-// #4: проверка состояния банка
+
 export function isValidBankState(state) {
     if (state === null || typeof state !== "object") {
         return false;
@@ -177,7 +177,7 @@ export function isValidBankState(state) {
     return true;
 }
 
-// #4: проверка старой карты счетов
+
 export function isValidBankMap(map) {
     if (map === null || typeof map !== "object" || Array.isArray(map)) {
         return false;
@@ -200,7 +200,7 @@ export function isValidBankMap(map) {
     return true;
 }
 
-// #4 / #5: проверка данных Google-токена (без чтения DOM)
+
 export function isValidGooglePayload(payload, clientId) {
     if (payload === null || typeof payload !== "object") {
         return false;
@@ -225,8 +225,8 @@ export function isValidGooglePayload(payload, clientId) {
     return isValidEmailText(payload.email);
 }
 
-// #1–3 / #4 / #5 / #6: чтение положительного целого ID из строки
-// Единая реализация разбора — parsePositiveIntegerText(); здесь только правило «значение — строка»
+
+
 export function readPositiveId(value) {
     if (typeof value !== "string") {
         return null;
@@ -235,8 +235,8 @@ export function readPositiveId(value) {
     return parsePositiveIntegerText(value);
 }
 
-// #6: строгая проверка суммы — только цифры (отклоняет 1e3, +500, дроби, 0)
-// Единственная реализация проверки целого положительного числа в обычной записи
+
+
 export function parsePositiveIntegerText(text) {
     if (typeof text !== "string" || !/^\d+$/.test(text.trim())) {
         return null;
@@ -251,13 +251,13 @@ export function parsePositiveIntegerText(text) {
     return amount;
 }
 
-// #5: проверка цены в форме товара — целое положительное число рублей
-// Использует ту же единую проверку целого положительного числа
+
+
 export function parsePositivePriceText(text) {
     return parsePositiveIntegerText(text);
 }
 
-// #1–3: разбор границы цены в фильтре (неотрицательное конечное число)
+
 export function parsePriceFilterText(text) {
     let trimmed = text.trim();
 
@@ -274,7 +274,7 @@ export function parsePriceFilterText(text) {
     return { used: true, value: number };
 }
 
-// #5: проверка стадии обработки заказа
+
 export function isValidFulfillmentStatus(status) {
     return FULFILLMENT_STATUSES.indexOf(status) !== -1;
 }

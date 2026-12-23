@@ -1,10 +1,10 @@
-// #7 / #5: каталог, категории, поиск, сортировка, архив и проверка ссылок.
-// Чистые операции над переданными данными: ничего не читают из DOM и не пишут в localStorage.
-// Подтверждённое сохранение выполняет store.commitCatalog().
+
+
+
 
 import { isValidCatalogProduct, isValidSeedProduct, parsePositivePriceText } from "./validators.js";
 
-// #5: нормализация каталога
+
 export function normalizeCatalog(data) {
     let categories = [];
 
@@ -27,7 +27,7 @@ export function normalizeCatalog(data) {
     return { products: items, categories: categories, nextProductId: data.nextProductId };
 }
 
-// #5: копия списка товаров
+
 export function copyProducts(list) {
     let result = [];
 
@@ -44,7 +44,7 @@ export function copyProducts(list) {
     return result;
 }
 
-// #5: сборка стартового каталога из products.json
+
 export function buildInitialCatalog(seed) {
     let categories = [];
     let items = [];
@@ -74,7 +74,7 @@ export function buildInitialCatalog(seed) {
     return { products: items, categories: categories, nextProductId: maxId + 1 };
 }
 
-// #5: загрузка стартовых товаров из products.json (единственный fetch проекта)
+
 export async function loadSeedProducts() {
     try {
         let response = await fetch("products.json");
@@ -122,7 +122,7 @@ export async function loadSeedProducts() {
     }
 }
 
-// #1–3: единый поиск товара по ID в переданном списке
+
 export function findProductById(products, id) {
     for (let i = 0; i < products.length; i++) {
         if (products[i].id === id) {
@@ -133,7 +133,7 @@ export function findProductById(products, id) {
     return null;
 }
 
-// #1–3 / #5: фильтрация каталога по выбранной категории, поиску и диапазону цен
+
 export function filterProducts(products, filters) {
     let result = [];
 
@@ -158,7 +158,7 @@ export function filterProducts(products, filters) {
     return result;
 }
 
-// #1–3 / #5: сортировка каталога (копия списка)
+
 export function sortProducts(list, direction) {
     let copy = list.slice();
 
@@ -173,7 +173,7 @@ export function sortProducts(list, direction) {
     return copy;
 }
 
-// #1–3: видимый список товаров с учётом фильтров и сортировки
+
 export function selectVisibleProducts(products, filters) {
     let list = filterProducts(products, filters);
 
@@ -184,7 +184,7 @@ export function selectVisibleProducts(products, filters) {
     return list;
 }
 
-// #5: проверка дубля категории
+
 export function categoryExists(catalog, name) {
     let key = name.trim().toLowerCase();
 
@@ -197,7 +197,7 @@ export function categoryExists(catalog, name) {
     return false;
 }
 
-// #5: число товаров в категории (включая архивные)
+
 export function countProductsInCategory(catalog, name) {
     let count = 0;
 
@@ -210,7 +210,7 @@ export function countProductsInCategory(catalog, name) {
     return count;
 }
 
-// #5: проверка товара в заказах (для запрета удаления)
+
 export function productUsedInOrders(orders, productId) {
     for (let i = 0; i < orders.length; i++) {
         let order = orders[i];
@@ -229,7 +229,7 @@ export function productUsedInOrders(orders, productId) {
     return false;
 }
 
-// #5 / #6: проверка товара в корзине (для запрета удаления)
+
 export function productUsedInCart(cart, productId) {
     for (let i = 0; i < cart.length; i++) {
         if (cart[i].productId === productId) {
@@ -240,7 +240,7 @@ export function productUsedInCart(cart, productId) {
     return false;
 }
 
-// #5: проверка полей формы товара (без чтения DOM)
+
 export function validateProductDraft(draft, catalog) {
     let name = draft.name.trim();
 
@@ -261,7 +261,7 @@ export function validateProductDraft(draft, catalog) {
     return { ok: true, name: name, category: draft.category, price: price };
 }
 
-// #5: подготовка нового каталога с добавленным товаром
+
 export function addProduct(catalog, draft) {
     let nextProducts = copyProducts(catalog.products);
     let newId = catalog.nextProductId;
@@ -284,7 +284,7 @@ export function addProduct(catalog, draft) {
     };
 }
 
-// #5: подготовка нового каталога с изменённым товаром
+
 export function updateProduct(catalog, editId, draft) {
     let nextProducts = copyProducts(catalog.products);
     let index = -1;
@@ -316,7 +316,7 @@ export function updateProduct(catalog, editId, draft) {
     };
 }
 
-// #5: подготовка каталога с переключённым архивом товара
+
 export function toggleProductArchive(catalog, id) {
     let nextProducts = copyProducts(catalog.products);
     let index = -1;
@@ -347,7 +347,7 @@ export function toggleProductArchive(catalog, id) {
     };
 }
 
-// #5: подготовка каталога без удалённого товара
+
 export function removeProduct(catalog, id) {
     let product = findProductById(catalog.products, id);
 
@@ -380,7 +380,7 @@ export function removeProduct(catalog, id) {
     };
 }
 
-// #5: проверка названия новой категории
+
 export function validateNewCategory(catalog, name) {
     let trimmed = name.trim();
 
@@ -395,7 +395,7 @@ export function validateNewCategory(catalog, name) {
     return { ok: true, name: trimmed };
 }
 
-// #5: подготовка каталога с новой категорией
+
 export function addCategory(catalog, name) {
     let next = {
         products: copyProducts(catalog.products),
@@ -407,7 +407,7 @@ export function addCategory(catalog, name) {
     return { nextCatalog: next };
 }
 
-// #5: подготовка каталога с переименованной категорией у всех товаров
+
 export function renameCategory(catalog, oldName, rawNewName) {
     if (catalog.categories.indexOf(oldName) === -1) {
         return { ok: false, message: "Категория «" + oldName + "» не найдена." };
@@ -454,7 +454,7 @@ export function renameCategory(catalog, oldName, rawNewName) {
     };
 }
 
-// #5: подготовка каталога без пустой категории
+
 export function removeCategory(catalog, name) {
     if (catalog.categories.indexOf(name) === -1) {
         return { ok: false, message: "Категория «" + name + "» не найдена." };
@@ -487,5 +487,5 @@ export function removeCategory(catalog, name) {
     };
 }
 
-// #5: проверка, что объект является корректным товаром (реэкспорт для удобства)
+
 export { isValidCatalogProduct };

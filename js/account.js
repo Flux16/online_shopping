@@ -1,10 +1,10 @@
-// #7 / #1–3 / #4 / #5 / #6: учебный профиль, регистрация, вход и выход.
-// Чистые проверки и нормализация профиля + логика Google-токена.
-// Временные флаги входа (isLoggedIn) и сохранённый профиль меняет store.
+
+
+
 
 import { isValidEmailText, isValidGooglePayload } from "./validators.js";
 
-// #4: нормализация профиля
+
 export function normalizeProfile(raw) {
     if (raw === null || typeof raw !== "object") {
         return null;
@@ -24,12 +24,12 @@ export function normalizeProfile(raw) {
     return { name: name, email: email };
 }
 
-// #6: копия профиля
+
 export function copyProfile(item) {
     return { name: item.name, email: item.email };
 }
 
-// #4 / #6: проверка данных регистрации (без записи)
+
 export function registerAccount(input) {
     let name = input.name.trim();
     let email = input.email.trim().toLowerCase();
@@ -84,7 +84,7 @@ export function registerAccount(input) {
     };
 }
 
-// #1–3 / #4 / #6: проверка входа по email
+
 export function loginAccount(input) {
     let email = input.email.trim().toLowerCase();
 
@@ -120,7 +120,7 @@ export function loginAccount(input) {
     };
 }
 
-// #4 / #5: декодирование полезной нагрузки Google-токена (JWT)
+
 export function decodeGoogleCredential(credential) {
     try {
         let parts = credential.split(".");
@@ -148,7 +148,7 @@ export function decodeGoogleCredential(credential) {
     }
 }
 
-// #4 / #6: проверка ответа Google и подготовка профиля (без сохранения)
+
 export function googleAccount(input) {
     if (input.response === null ||
         typeof input.response !== "object" ||

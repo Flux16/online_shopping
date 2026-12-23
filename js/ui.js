@@ -1,7 +1,7 @@
-// #7 / #1–3 / #4 / #5 / #6: отрисовка DOM и сообщений.
-// Модуль только показывает переданные данные и вызывает обработчики действий,
-// зарегистрированные в main.js. Не читает localStorage, не вызывает банк/заказы
-// и не выполняет финансовых расчётов (кроме отображения готовых значений).
+
+
+
+
 
 import {
     FULFILLMENT_NEW,
@@ -13,7 +13,7 @@ import {
     formatPrice
 } from "./format.js";
 
-// #1–3: ссылки на элементы интерфейса (единственное место запросов к DOM по ID)
+
 export const elements = {
     catalog: document.querySelector("#catalog"),
     counter: document.querySelector("#counter"),
@@ -34,9 +34,9 @@ export const elements = {
     cartMessage: document.querySelector("#cart-message"),
     cartActionId: document.querySelector("#cart-action-id"),
     storageMessage: document.querySelector("#storage-message"),
-    // #5: счётчик корзины в верхней панели
+
     topCartCount: document.querySelector("#top-cart-count"),
-    // #6: имя пользователя в верхней панели
+
     topUser: document.querySelector("#top-user"),
 
     checkoutPanel: document.querySelector("#checkout-panel"),
@@ -55,7 +55,7 @@ export const elements = {
     accountAvatar: document.querySelector("#account-avatar"),
     ordersCount: document.querySelector("#orders-count"),
     accountEmpty: document.querySelector("#account-empty"),
-    // #6: подсказка сохранённого профиля
+
     savedProfileHint: document.querySelector("#saved-profile-hint"),
 
     registerForm: document.querySelector("#register-form"),
@@ -129,14 +129,14 @@ export const elements = {
     topProductsList: document.querySelector("#top-products-list")
 };
 
-// Обработчики действий, которые регистрирует main.js
+
 let actions = {};
 
 export function configureActions(handlers) {
     actions = handlers;
 }
 
-// #1–3: вывод сообщения в элемент интерфейса
+
 export function setMessage(element, text, isError) {
     element.textContent = text;
 
@@ -147,12 +147,12 @@ export function setMessage(element, text, isError) {
     }
 }
 
-// #1–3: вывод общего сообщения о хранилище
+
 export function setStorageMessage(text, isError) {
     setMessage(elements.storageMessage, text, isError);
 }
 
-// #5: эмодзи для товара (оформление карточки)
+
 export function productEmoji(product) {
     let name = product.name.toLowerCase();
 
@@ -211,7 +211,7 @@ export function productEmoji(product) {
     return "📦";
 }
 
-// #5: бейдж стадии заказа
+
 export function createStageBadge(stage) {
     let badge = document.createElement("span");
     badge.className = "stage-badge stage-" + (stage === null ? "unknown" : stage.toLowerCase());
@@ -219,7 +219,7 @@ export function createStageBadge(stage) {
     return badge;
 }
 
-// #5: кнопки категорий (фильтр каталога)
+
 export function renderCategoryButtons(categories, selectedCategory) {
     let container = elements.categoryButtons;
     container.innerHTML = "";
@@ -260,7 +260,7 @@ export function renderCategoryButtons(categories, selectedCategory) {
     }
 }
 
-// #1–3 / #5: отрисовка списка товаров
+
 export function renderProducts(list, options) {
     let catalog = elements.catalog;
     catalog.innerHTML = "";
@@ -345,7 +345,7 @@ export function renderProducts(list, options) {
     elements.counter.textContent = "Всего товаров: " + list.length;
 }
 
-// #1–3 / #5: сброс выбранного товара в блоке деталей
+
 export function clearProductDetails() {
     elements.detailsInput.value = "";
     elements.details.className = "details";
@@ -353,7 +353,7 @@ export function clearProductDetails() {
     setMessage(elements.detailsMessage, "", true);
 }
 
-// #1–3 / #5: карточка товара в блоке деталей
+
 export function renderProductDetails(product) {
     elements.detailsInput.value = product.id;
     elements.details.className = "details product-details";
@@ -389,7 +389,7 @@ export function renderProductDetails(product) {
     setMessage(elements.detailsMessage, "", true);
 }
 
-// #1–3 / #4 / #5 / #6: отрисовка корзины по готовому расчёту
+
 export function renderCart(view) {
     let list = elements.cartList;
     list.innerHTML = "";
@@ -486,7 +486,7 @@ export function renderCart(view) {
     }
 }
 
-// #1–3 / #5 / #6: превью Checkout по готовому расчёту корзины
+
 export function renderCheckoutPreview(data) {
     let preview = elements.checkoutPreview;
     preview.innerHTML = "";
@@ -516,7 +516,7 @@ export function renderCheckoutPreview(data) {
     preview.appendChild(summary);
 }
 
-// #1–3 / #4 / #5 / #6: личный кабинет
+
 export function renderAccount(view) {
     elements.navOrdersButton.disabled = !view.isLoggedIn;
     elements.navBankButton.disabled = !view.isLoggedIn || view.profile === null;
@@ -550,7 +550,7 @@ export function renderAccount(view) {
     elements.accountEmpty.textContent = view.userOrdersCount === 0 ? "У вас пока нет заказов" : "";
 }
 
-// #1–3 / #4 / #5 / #6: история заказов по подготовленным карточкам
+
 export function renderOrders(view) {
     let list = elements.ordersList;
     list.innerHTML = "";
@@ -637,7 +637,7 @@ export function renderOrders(view) {
             let payButton = document.createElement("button");
             payButton.type = "button";
             payButton.className = "pay-order-btn";
-            // #6: кнопка «Оплатить повторно» для проверки запрета повторной оплаты
+
             payButton.textContent = paid ? "Оплатить повторно" : "Оплатить";
             payButton.addEventListener("click", (function (orderId) {
                 return function () {
@@ -651,7 +651,7 @@ export function renderOrders(view) {
     }
 }
 
-// #4 / #6: счета и история операций по готовому описанию
+
 export function renderBank(view) {
     elements.navBankButton.disabled = view.navDisabled;
 
@@ -705,7 +705,7 @@ export function renderBank(view) {
     }
 }
 
-// #5: список категорий в форме товара
+
 export function renderProductCategoryOptions(categories, preferredValue) {
     let select = elements.productCategory;
     let current = preferredValue === undefined ? select.value : preferredValue;
@@ -725,7 +725,7 @@ export function renderProductCategoryOptions(categories, preferredValue) {
     }
 }
 
-// #5: сброс формы товара
+
 export function resetProductForm(categories) {
     elements.productForm.reset();
     elements.productLookupId.value = "";
@@ -737,7 +737,7 @@ export function resetProductForm(categories) {
     setMessage(elements.productMessage, "", true);
 }
 
-// #5: загрузка товара в форму редактирования
+
 export function fillProductForm(product, categories) {
     elements.productLookupId.value = product.id;
     elements.productEditId.value = product.id;
@@ -751,7 +751,7 @@ export function fillProductForm(product, categories) {
     elements.productForm.scrollIntoView({ block: "start" });
 }
 
-// #5: таблица товаров в админ-панели (список уже отсортирован main)
+
 export function renderProductsTable(view) {
     let tbody = elements.productsTbody;
     tbody.innerHTML = "";
@@ -851,7 +851,7 @@ export function renderProductsTable(view) {
     }
 }
 
-// #5: список категорий в админ-панели (counts — параллельный массив чисел)
+
 export function renderCategories(view) {
     let container = elements.categoriesList;
     container.innerHTML = "";
@@ -911,7 +911,7 @@ export function renderCategories(view) {
     }
 }
 
-// #5 / #6: заказы и стадии в админ-панели (view — результат describeAdminOrdersView)
+
 export function renderAdminOrders(view) {
     let list = elements.adminOrdersList;
     list.innerHTML = "";
@@ -1028,7 +1028,7 @@ export function renderAdminOrders(view) {
     }
 }
 
-// #5 / #6: аналитика (data === null при ошибках чтения)
+
 export function renderAnalytics(view) {
     elements.topProductsList.innerHTML = "";
 
@@ -1096,7 +1096,7 @@ export function renderAnalytics(view) {
     }
 }
 
-// #1–3 / #4 / #5: переключение видимого раздела
+
 export function showView(name) {
     let views = document.querySelectorAll(".view");
 
@@ -1113,7 +1113,7 @@ export function showView(name) {
     window.scrollTo(0, 0);
 }
 
-// #1–3 / #5: отметка активной кнопки сортировки
+
 export function markActiveSortButton(activeButton) {
     let sortButtons = document.querySelectorAll(".sort-btn");
 
@@ -1126,12 +1126,12 @@ export function markActiveSortButton(activeButton) {
     }
 }
 
-// #1–3: снятие активной сортировки (при сбросе фильтров)
+
 export function clearActiveSortButtons() {
     markActiveSortButton(null);
 }
 
-// #4 / #5: загрузка Google Identity Services и отрисовка кнопки входа
+
 function loadGoogleIdentityScript(callback) {
     if (window.google && google.accounts && google.accounts.id) {
         callback(true);
@@ -1202,14 +1202,14 @@ export function initGoogleSignIn(clientId, onCredential) {
     });
 }
 
-// #4: отключение авто-выбора Google
+
 export function disableGoogleAutoSelect() {
     if (window.google && google.accounts && google.accounts.id) {
         google.accounts.id.disableAutoSelect();
     }
 }
 
-// #1–3 / #5 / #6: вспомогательные операции форм (только DOM)
+
 export function uncheckPaymentRadios() {
     let paymentRadios = document.querySelectorAll('input[name="payment"]');
 

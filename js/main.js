@@ -1,7 +1,7 @@
-// #7 / #1–3 / #4 / #5 / #6: точка входа приложения Online Shopping (Frontend v7.0).
-// Только запуск, подписка на события через addEventListener, вызов логики модулей,
-// подтверждённое сохранение через store и обновление интерфейса через ui.
-// Другие модули main.js не импортируют.
+
+
+
+
 
 import {
     addProduct as addProductToCatalog,
@@ -70,13 +70,13 @@ import * as ui from "./ui.js";
 
 const elements = ui.elements;
 
-// #4: настройки Google-входа из meta-тегов страницы
+
 const googleClientIdMeta = document.querySelector('meta[name="google-client-id"]');
 const GOOGLE_CLIENT_ID = googleClientIdMeta === null ? "" : googleClientIdMeta.content.trim();
 const googleAllowedEmailMeta = document.querySelector('meta[name="google-allowed-email"]');
 const GOOGLE_ALLOWED_EMAIL = googleAllowedEmailMeta === null ? "" : googleAllowedEmailMeta.content.trim().toLowerCase();
 
-// Вспомогательные проверки состояния сеанса
+
 function isLoggedInUser() {
     let state = store.getState();
     return state.isLoggedIn && state.profile !== null;
@@ -92,7 +92,7 @@ function getBankAccessInput() {
     };
 }
 
-// #5 / #6: обновление каталога и счётчика
+
 function refreshCategoryButtons() {
     let state = store.getState();
 
@@ -131,13 +131,13 @@ function refreshCatalog() {
     });
 }
 
-// #1–3 / #5: сброс выбранного товара
+
 function clearSelectedProduct() {
     store.setSelectedProduct(null);
     ui.clearProductDetails();
 }
 
-// #1–3 / #5: показ карточки товара по ID
+
 function showDetails(id) {
     let state = store.getState();
     let product = findProductById(state.catalog.products, id);
@@ -152,7 +152,7 @@ function showDetails(id) {
     ui.renderProductDetails(product);
 }
 
-// #5: выбор категории фильтра
+
 function selectCategory(name) {
     store.setSelectedCategory(name);
     clearSelectedProduct();
@@ -160,7 +160,7 @@ function selectCategory(name) {
     refreshCatalog();
 }
 
-// #1–3: применение фильтров
+
 function applyFilters() {
     let minResult = parsePriceFilterText(elements.minPriceInput.value);
     let maxResult = parsePriceFilterText(elements.maxPriceInput.value);
@@ -185,7 +185,7 @@ function applyFilters() {
     refreshCatalog();
 }
 
-// #1–3 / #5: сброс фильтров
+
 function resetFilters() {
     elements.searchInput.value = "";
     elements.minPriceInput.value = "";
@@ -200,7 +200,7 @@ function resetFilters() {
     refreshCatalog();
 }
 
-// #1–3 / #4 / #5 / #6: отрисовка корзины по единому расчёту
+
 function refreshCart() {
     let state = store.getState();
 
@@ -215,7 +215,7 @@ function refreshCart() {
     });
 }
 
-// #4 / #5 / #6: отрисовка личного кабинета
+
 function refreshAccount() {
     let state = store.getState();
     let userOrdersCount = currentUserOrders(state.orders, state.profile).length;
@@ -229,7 +229,7 @@ function refreshAccount() {
     });
 }
 
-// #1–3 / #4 / #5 / #6: история заказов с признаком оплаты из bank и стадией из admin
+
 function refreshOrders() {
     let state = store.getState();
     let cards = [];
@@ -260,7 +260,7 @@ function refreshOrders() {
     });
 }
 
-// #4 / #6: счета и история операций (view готовит bank.describeBankView)
+
 function refreshBank() {
     let state = store.getState();
     let view = describeBankView({
@@ -298,7 +298,7 @@ function refreshBank() {
     });
 }
 
-// #5: таблица товаров админ-панели
+
 function refreshProductsTable() {
     let state = store.getState();
 
@@ -315,7 +315,7 @@ function refreshProductsTable() {
     ui.renderProductsTable({ catalogLoadError: false, products: list });
 }
 
-// #5: категории админ-панели
+
 function refreshCategories() {
     let state = store.getState();
 
@@ -337,7 +337,7 @@ function refreshCategories() {
     });
 }
 
-// #5 / #6: заказы и стадии в админ-панели
+
 function refreshAdminOrders() {
     let state = store.getState();
     let view = describeAdminOrdersView({
@@ -362,7 +362,7 @@ function refreshAdminOrders() {
     });
 }
 
-// #5 / #6: аналитика по оплаченным заказам
+
 function refreshAnalytics() {
     let state = store.getState();
     let errors = getAnalyticsErrors({
@@ -387,7 +387,7 @@ function refreshAnalytics() {
     });
 }
 
-// #5: после подтверждённого сохранения каталога
+
 function refreshAfterCatalogChange() {
     refreshCategoryButtons();
     refreshProductCategoryOptions();
@@ -398,7 +398,7 @@ function refreshAfterCatalogChange() {
     refreshAnalytics();
 }
 
-// #4 / #5 / #6: после подтверждённого сохранения банка
+
 function refreshAfterBankChange() {
     refreshBank();
     refreshOrders();
@@ -411,7 +411,7 @@ function refreshAfterBankChange() {
     }
 }
 
-// #1–3 / #4 / #5: переключение разделов с проверкой доступа
+
 function navigateToView(name) {
     let state = store.getState();
     let target = name;
@@ -458,11 +458,11 @@ function navigateToView(name) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Каталог и корзина: действия
-// ---------------------------------------------------------------------------
 
-// #1–3 / #5: показать товар по ID из поля
+
+
+
+
 function showDetailsFromInput() {
     let id = readPositiveId(elements.detailsInput.value);
 
@@ -475,7 +475,7 @@ function showDetailsFromInput() {
     showDetails(id);
 }
 
-// #1–3 / #5: добавление товара по ID из блока деталей
+
 function addToCartFromDetails() {
     let state = store.getState();
 
@@ -487,7 +487,7 @@ function addToCartFromDetails() {
     handleAddToCart(state.selectedProductId, elements.detailsMessage);
 }
 
-// #6: проверка возможности менять корзину
+
 function cartWritable(messageElement) {
     if (store.getState().cartLoadError) {
         ui.setMessage(messageElement,
@@ -499,7 +499,7 @@ function cartWritable(messageElement) {
     return true;
 }
 
-// #5 / #6: добавление товара в корзину
+
 function handleAddToCart(productId, messageElement) {
     if (!cartWritable(messageElement)) {
         return;
@@ -524,7 +524,7 @@ function handleAddToCart(productId, messageElement) {
     ui.setMessage(messageElement, result.message, false);
 }
 
-// #1–3 / #6: изменение количества товара
+
 function handleQuantityChange(productId, delta) {
     if (!cartWritable(elements.cartMessage)) {
         return;
@@ -548,7 +548,7 @@ function handleQuantityChange(productId, delta) {
     ui.setMessage(elements.cartMessage, result.message, false);
 }
 
-// #1–3 / #6: удаление позиции из корзины
+
 function handleRemoveFromCart(productId) {
     if (!cartWritable(elements.cartMessage)) {
         return;
@@ -572,7 +572,7 @@ function handleRemoveFromCart(productId) {
     ui.setMessage(elements.cartMessage, result.message, false);
 }
 
-// #1–3 / #6: очистка корзины
+
 function clearCart() {
     if (!cartWritable(elements.cartMessage)) {
         return;
@@ -607,11 +607,11 @@ function readCartActionId() {
     return id;
 }
 
-// ---------------------------------------------------------------------------
-// Checkout: действия
-// ---------------------------------------------------------------------------
 
-// #1–3 / #5 / #6: открытие Checkout
+
+
+
+
 function openCheckout() {
     ui.setMessage(elements.cartMessage, "", true);
     ui.setMessage(elements.checkoutMessage, "", true);
@@ -657,7 +657,7 @@ function openCheckout() {
     ui.showCheckoutPanel(state.profile.name, calculateCart(state.cart, state.catalog.products));
 }
 
-// #1–3 / #5: создание заказа
+
 function handleCheckoutSubmit(event) {
     event.preventDefault();
     ui.setMessage(elements.checkoutMessage, "", true);
@@ -733,18 +733,18 @@ function handleCheckoutSubmit(event) {
     );
 }
 
-// #1–3: возврат к корзине
+
 function backToCart() {
     ui.hideCheckoutPanel();
     ui.setMessage(elements.checkoutMessage, "", true);
     ui.setMessage(elements.cartMessage, "", true);
 }
 
-// ---------------------------------------------------------------------------
-// Профиль, вход и Google
-// ---------------------------------------------------------------------------
 
-// #5: сброс административного режима и форм
+
+
+
+
 function resetAdminUi() {
     store.setAdminMode(false);
     elements.adminNav.hidden = true;
@@ -753,7 +753,7 @@ function resetAdminUi() {
     ui.resetProductForm(store.getState().catalog.categories);
 }
 
-// #4 / #5 / #6: завершение входа
+
 function completeLogin(userProfile) {
     resetAdminUi();
     store.login(userProfile);
@@ -777,7 +777,7 @@ function completeLogin(userProfile) {
     navigateToView("account");
 }
 
-// #4 / #5 / #6: выход из профиля
+
 function leaveUser(message) {
     ui.disableGoogleAutoSelect();
     resetAdminUi();
@@ -792,7 +792,7 @@ function leaveUser(message) {
     ui.setMessage(elements.accountMessage, message, false);
 }
 
-// #1–3 / #4 / #6: регистрация профиля
+
 function handleRegister(event) {
     event.preventDefault();
     ui.setMessage(elements.registerMessage, "", true);
@@ -824,7 +824,7 @@ function handleRegister(event) {
     ui.setMessage(elements.accountMessage, result.message, false);
 }
 
-// #1–3 / #4 / #6: вход по email
+
 function handleLogin(event) {
     event.preventDefault();
     ui.setMessage(elements.loginMessage, "", true);
@@ -845,7 +845,7 @@ function handleLogin(event) {
     ui.setMessage(elements.accountMessage, result.message, false);
 }
 
-// #4 / #6: вход через Google
+
 function handleGoogleCredential(response) {
     ui.setMessage(elements.loginMessage, "", true);
 
@@ -874,14 +874,14 @@ function handleGoogleCredential(response) {
     ui.setMessage(elements.accountMessage, result.message, false);
 }
 
-// #1–3 / #4: выход из профиля
+
 function handleLogout() {
     leaveUser("Вы вышли из учебного профиля. Каталог и корзина доступны без входа.");
 }
 
-// ---------------------------------------------------------------------------
-// Банк: действия
-// ---------------------------------------------------------------------------
+
+
+
 
 function mapBankCommitError(commitResult, storageMessage) {
     if (commitResult.reason === "invalid") {
@@ -895,7 +895,7 @@ function mapBankCommitError(commitResult, storageMessage) {
     return storageMessage;
 }
 
-// #4: пополнение Debit
+
 function handleTopUp(event) {
     event.preventDefault();
 
@@ -934,7 +934,7 @@ function handleTopUp(event) {
     ui.setMessage(elements.topupMessage, operation.message, false);
 }
 
-// #4: перевод Credit → Debit с процентами
+
 function handleCreditToDebit(event) {
     event.preventDefault();
 
@@ -973,7 +973,7 @@ function handleCreditToDebit(event) {
     ui.setMessage(elements.creditToDebitMessage, operation.message, false);
 }
 
-// #4: погашение Debit → Credit
+
 function handleDebitToCredit(event) {
     event.preventDefault();
 
@@ -1012,7 +1012,7 @@ function handleDebitToCredit(event) {
     ui.setMessage(elements.debitToCreditMessage, operation.message, false);
 }
 
-// #4 / #5: оплата заказа Debit или Credit
+
 function payOrderHandler(orderId) {
     let state = store.getState();
     let order = findOrderById(state.orders, orderId);
@@ -1049,11 +1049,11 @@ function payOrderHandler(orderId) {
     ui.setMessage(elements.ordersMessage, operation.message, false);
 }
 
-// ---------------------------------------------------------------------------
-// Администрирование: действия
-// ---------------------------------------------------------------------------
 
-// #5: проверка прав администратора для действия
+
+
+
+
 function requireAdmin(messageElement) {
     let state = store.getState();
 
@@ -1070,7 +1070,7 @@ function requireAdmin(messageElement) {
     return true;
 }
 
-// #5: подтверждённое сохранение каталога с сообщениями об ошибке
+
 function saveCatalog(nextCatalog, messageElement, failureMessage) {
     let result = store.commitCatalog(nextCatalog);
 
@@ -1090,7 +1090,7 @@ function saveCatalog(nextCatalog, messageElement, failureMessage) {
     return true;
 }
 
-// #5: включение режима администратора
+
 function enableAdminMode() {
     let state = store.getState();
 
@@ -1111,14 +1111,14 @@ function enableAdminMode() {
     navigateToView("admin-products");
 }
 
-// #5: выход из режима администратора
+
 function exitAdminMode() {
     resetAdminUi();
     navigateToView("account");
     ui.setMessage(elements.accountMessage, "Режим администратора выключен. Для возврата включите его снова.", false);
 }
 
-// #5: загрузка товара в форму редактирования
+
 function startProductEdit(id) {
     let state = store.getState();
 
@@ -1144,7 +1144,7 @@ function startProductEdit(id) {
     ui.fillProductForm(product, state.catalog.categories);
 }
 
-// #5: добавление или изменение товара
+
 function handleProductSubmit(event) {
     event.preventDefault();
 
@@ -1220,7 +1220,7 @@ function handleProductSubmit(event) {
     ui.setMessage(elements.productMessage, message, false);
 }
 
-// #5: перевод товара в архив и обратно
+
 function toggleProductArchiveHandler(id) {
     if (!requireAdmin(elements.productsMessage)) {
         return;
@@ -1264,7 +1264,7 @@ function toggleProductArchiveHandler(id) {
     ui.setMessage(elements.productsMessage, message, false);
 }
 
-// #5: удаление товара навсегда
+
 function deleteProductHandler(id) {
     if (!requireAdmin(elements.productsMessage)) {
         return;
@@ -1332,7 +1332,7 @@ function deleteProductHandler(id) {
     ui.setMessage(elements.productsMessage, "Товар ID " + id + " «" + product.name + "» удалён навсегда.", false);
 }
 
-// #5: добавление категории
+
 function handleCategorySubmit(event) {
     event.preventDefault();
 
@@ -1364,7 +1364,7 @@ function handleCategorySubmit(event) {
     ui.setMessage(elements.categoriesMessage, "Категория «" + validation.name + "» добавлена.", false);
 }
 
-// #5: переименование категории у всех товаров
+
 function renameCategoryHandler(oldName, rawValue) {
     if (!requireAdmin(elements.categoriesMessage)) {
         return;
@@ -1405,7 +1405,7 @@ function renameCategoryHandler(oldName, rawValue) {
         false);
 }
 
-// #5: удаление пустой категории
+
 function deleteCategoryHandler(name) {
     if (!requireAdmin(elements.categoriesMessage)) {
         return;
@@ -1439,7 +1439,7 @@ function deleteCategoryHandler(name) {
     ui.setMessage(elements.categoriesMessage, "Категория «" + name + "» удалена.", false);
 }
 
-// #5: смена стадии обработки заказа
+
 function applyOrderStageHandler(orderId, newStatus) {
     let state = store.getState();
     let order = findOrderById(state.orders, orderId);
@@ -1481,7 +1481,7 @@ function applyOrderStageHandler(orderId, newStatus) {
     ui.setMessage(elements.adminOrdersMessage, result.message, false);
 }
 
-// #5: поиск товара по ID в форме редактирования
+
 function handleProductLookup(event) {
     event.preventDefault();
 
@@ -1500,9 +1500,9 @@ function handleProductLookup(event) {
     startProductEdit(id);
 }
 
-// ---------------------------------------------------------------------------
-// Подключение действий и событий (один раз при запуске)
-// ---------------------------------------------------------------------------
+
+
+
 
 function bindEvents() {
     let sortButtons = document.querySelectorAll(".sort-btn");
@@ -1570,7 +1570,7 @@ function bindEvents() {
         }
     });
 
-    // #4: профиль, банк и Google
+
     elements.registerForm.addEventListener("submit", handleRegister);
     elements.loginForm.addEventListener("submit", handleLogin);
     elements.topupForm.addEventListener("submit", handleTopUp);
@@ -1584,7 +1584,7 @@ function bindEvents() {
         navigateToView("orders");
     });
 
-    // #5: админ-панель
+
     document.querySelector("#admin-mode").addEventListener("click", enableAdminMode);
     document.querySelector("#admin-exit").addEventListener("click", exitAdminMode);
     document.querySelector("#admin-exit-2").addEventListener("click", exitAdminMode);
@@ -1598,7 +1598,7 @@ function bindEvents() {
     elements.ordersPaidFilter.addEventListener("change", refreshAdminOrders);
     elements.ordersStageFilter.addEventListener("change", refreshAdminOrders);
 
-    // #5: переходы из верхней панели
+
     document.querySelector("#top-cart-btn").addEventListener("click", function () {
         navigateToView("cart");
     });
@@ -1650,13 +1650,13 @@ function registerUiActions() {
     });
 }
 
-// #1–3 / #4 / #5 / #6: запуск приложения
-// Порядок: подключить обработчики один раз → восстановить и проверить данные → отрисовать интерфейс.
+
+
 async function init() {
     registerUiActions();
     bindEvents();
 
-    // #6: разовая миграция старых ключей перед загрузкой данных
+
     let storageMessages = [];
     let migrationWarning = store.migrateLegacyStorage();
 
@@ -1710,7 +1710,7 @@ async function init() {
     refreshCatalog();
     refreshCart();
 
-    // #6: как и в v6.0, корзина сохраняется в os_cart при запуске (если ключ не повреждён)
+
     if (!store.getState().cartLoadError) {
         store.commitCart(store.getState().cart);
     }

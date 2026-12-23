@@ -1,4 +1,4 @@
-// #6: шесть ключей localStorage (единая модель данных)
+
 const STORAGE_PROFILE = "os_profile";
 const STORAGE_CART = "os_cart";
 const STORAGE_ORDERS = "os_orders";
@@ -7,12 +7,12 @@ const STORAGE_CATALOG = "os_catalog";
 const STORAGE_ORDER_ADMIN = "os_order_admin";
 const LEGACY_KEYS = ["os_profiles", "os_carts", "os_banks"];
 
-// #4: параметры учебного банка
+
 const DEBIT_START = 10000;
 const CREDIT_LIMIT = 30000;
 const CREDIT_RATE = 0.10;
 
-// #5: стадии обработки заказа
+
 const FULFILLMENT_NEW = "NEW";
 const FULFILLMENT_PROCESSING = "PROCESSING";
 const FULFILLMENT_SHIPPED = "SHIPPED";
@@ -25,13 +25,13 @@ const FULFILLMENT_NEXT = {
     COMPLETED: []
 };
 
-// #4: вход через Google
+
 let googleClientIdMeta = document.querySelector('meta[name="google-client-id"]');
 const GOOGLE_CLIENT_ID = googleClientIdMeta === null ? "" : googleClientIdMeta.content.trim();
 let googleAllowedEmailMeta = document.querySelector('meta[name="google-allowed-email"]');
 const GOOGLE_ALLOWED_EMAIL = googleAllowedEmailMeta === null ? "" : googleAllowedEmailMeta.content.trim().toLowerCase();
 
-// #4–#6: состояние приложения (флаги ошибок загрузки — #6)
+
 let catalog = { products: [], categories: [], nextProductId: 10 };
 let catalogLoadError = false;
 let products = [];
@@ -77,9 +77,9 @@ let totalElement = document.querySelector("#cart-total");
 let cartMessageElement = document.querySelector("#cart-message");
 let cartActionInput = document.querySelector("#cart-action-id");
 let storageMessageElement = document.querySelector("#storage-message");
-// #5: счётчик корзины в верхней панели
+
 let topCartCountElement = document.querySelector("#top-cart-count");
-// #6: имя пользователя в верхней панели
+
 let topUserElement = document.querySelector("#top-user");
 
 let checkoutPanel = document.querySelector("#checkout-panel");
@@ -98,7 +98,7 @@ let accountEmailElement = document.querySelector("#account-email");
 let accountAvatarElement = document.querySelector("#account-avatar");
 let ordersCountElement = document.querySelector("#orders-count");
 let accountEmptyElement = document.querySelector("#account-empty");
-// #6: подсказка сохранённого профиля
+
 let savedProfileHintElement = document.querySelector("#saved-profile-hint");
 
 let registerForm = document.querySelector("#register-form");
@@ -171,17 +171,17 @@ let statUnitsElement = document.querySelector("#stat-units");
 let topProductsEmptyElement = document.querySelector("#top-products-empty");
 let topProductsListElement = document.querySelector("#top-products-list");
 
-// #1–3: форматирование цены в рублях
+
 function formatPrice(value) {
     return value.toLocaleString("ru-RU") + " ₽";
 }
 
-// #5: форматирование среднего чека
+
 function formatAverage(value) {
     return value.toLocaleString("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + " ₽";
 }
 
-// #1–3: вывод сообщения в элемент интерфейса
+
 function setMessage(element, text, isError) {
     element.textContent = text;
 
@@ -192,12 +192,12 @@ function setMessage(element, text, isError) {
     }
 }
 
-// #1–3: вывод общего сообщения о хранилище
+
 function setStorageMessage(text, isError) {
     setMessage(storageMessageElement, text, isError);
 }
 
-// #1–3: безопасная запись значения в localStorage
+
 function saveJSON(key, value) {
     try {
         localStorage.setItem(key, JSON.stringify(value));
@@ -208,7 +208,7 @@ function saveJSON(key, value) {
     }
 }
 
-// #5: проверка товара из products.json
+
 function isValidSeedProduct(item) {
     return item !== null &&
         typeof item === "object" &&
@@ -223,7 +223,7 @@ function isValidSeedProduct(item) {
         item.price > 0;
 }
 
-// #5: проверка товара каталога
+
 function isValidCatalogProduct(item) {
     return item !== null &&
         typeof item === "object" &&
@@ -239,7 +239,7 @@ function isValidCatalogProduct(item) {
         typeof item.isArchived === "boolean";
 }
 
-// #5: проверка структуры os_catalog
+
 function isValidCatalog(data) {
     if (data === null || typeof data !== "object" || Array.isArray(data)) {
         return false;
@@ -309,7 +309,7 @@ function isValidCatalog(data) {
     return true;
 }
 
-// #5: нормализация каталога
+
 function normalizeCatalog(data) {
     let categories = [];
 
@@ -332,7 +332,7 @@ function normalizeCatalog(data) {
     return { products: items, categories: categories, nextProductId: data.nextProductId };
 }
 
-// #5: копия списка товаров
+
 function copyProducts(list) {
     let result = [];
 
@@ -349,7 +349,7 @@ function copyProducts(list) {
     return result;
 }
 
-// #5: сборка стартового каталога из products.json
+
 function buildInitialCatalog(seed) {
     let categories = [];
     let items = [];
@@ -379,7 +379,7 @@ function buildInitialCatalog(seed) {
     return { products: items, categories: categories, nextProductId: maxId + 1 };
 }
 
-// #5: загрузка стартовых товаров из products.json
+
 async function loadSeedProducts() {
     try {
         let response = await fetch("products.json");
@@ -427,7 +427,7 @@ async function loadSeedProducts() {
     }
 }
 
-// #5: загрузка каталога из os_catalog
+
 function loadCatalog(seed) {
     catalogLoadError = false;
     catalog = { products: [], categories: [], nextProductId: 1 };
@@ -490,7 +490,7 @@ function loadCatalog(seed) {
     return true;
 }
 
-// #1–3: единый поиск товара по ID
+
 function findProductById(id) {
     for (let i = 0; i < products.length; i++) {
         if (products[i].id === id) {
@@ -501,7 +501,7 @@ function findProductById(id) {
     return null;
 }
 
-// #1–3: проверка структуры заказа
+
 function isValidOrder(order) {
     return order !== null &&
         typeof order === "object" &&
@@ -514,12 +514,12 @@ function isValidOrder(order) {
         typeof order.status === "string";
 }
 
-// #4: проверка корректности email
+
 function isValidEmailText(value) {
     return typeof value === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-// #4: нормализация профиля
+
 function normalizeProfile(raw) {
     if (raw === null || typeof raw !== "object") {
         return null;
@@ -539,12 +539,12 @@ function normalizeProfile(raw) {
     return { name: name, email: email };
 }
 
-// #6: копия профиля
+
 function copyProfile(item) {
     return { name: item.name, email: item.email };
 }
 
-// #1–3, доработано в #4, #5: очистка и проверка корзины
+
 function sanitizeCart(rawCart) {
     let result = [];
 
@@ -589,7 +589,7 @@ function sanitizeCart(rawCart) {
     return result;
 }
 
-// #4: копия корзины
+
 function copyCart(items) {
     let result = [];
 
@@ -600,7 +600,7 @@ function copyCart(items) {
     return result;
 }
 
-// #6: чтение ключа со статусом ok / missing / error
+
 function readStoredValue(key) {
     try {
         let raw = localStorage.getItem(key);
@@ -615,7 +615,7 @@ function readStoredValue(key) {
     }
 }
 
-// #6: разовая миграция старых ключей в шесть основных
+
 function migrateLegacyStorage() {
     let legacyExists = false;
 
@@ -724,7 +724,7 @@ function migrateLegacyStorage() {
     }
 }
 
-// #6: загрузка профиля из os_profile
+
 function loadProfileState() {
     savedProfile = null;
     profileLoadError = false;
@@ -752,7 +752,7 @@ function loadProfileState() {
     savedProfile = normalized;
 }
 
-// #6: загрузка корзины из os_cart
+
 function loadCartState() {
     cart = [];
     cartLoadError = false;
@@ -778,7 +778,7 @@ function loadCartState() {
     cart = sanitizeCart(stored.value);
 }
 
-// #5: загрузка заказов из os_orders
+
 function loadOrders() {
     ordersLoadError = false;
     orders = [];
@@ -828,7 +828,7 @@ function loadOrders() {
     }
 }
 
-// #5: загрузка стадий из os_order_admin
+
 function loadOrderAdmin() {
     orderAdmin = [];
     orderAdminLoadError = false;
@@ -888,7 +888,7 @@ function loadOrderAdmin() {
     orderAdmin = loaded;
 }
 
-// #1–3, доработано в #4, #5, #6: загрузка профиля, корзины, заказов и банка
+
 function loadSavedData() {
     loadProfileState();
     loadCartState();
@@ -898,7 +898,7 @@ function loadSavedData() {
     loadBankState();
 }
 
-// #4: проверка банковской операции
+
 function isValidTransaction(transaction) {
     let types = ["TOP_UP", "CREDIT_TO_DEBIT", "DEBIT_TO_CREDIT", "PAYMENT_DEBIT", "PAYMENT_CREDIT"];
 
@@ -920,7 +920,7 @@ function isValidTransaction(transaction) {
         transaction.debtAfter >= 0;
 }
 
-// #4: проверка состояния банка
+
 function isValidBankState(state) {
     if (state === null || typeof state !== "object") {
         return false;
@@ -959,7 +959,7 @@ function isValidBankState(state) {
     return true;
 }
 
-// #4: проверка старой карты счетов
+
 function isValidBankMap(map) {
     if (map === null || typeof map !== "object" || Array.isArray(map)) {
         return false;
@@ -982,7 +982,7 @@ function isValidBankMap(map) {
     return true;
 }
 
-// #4: нормализация состояния банка
+
 function normalizeBankState(state) {
     return {
         userEmail: state.userEmail.trim().toLowerCase(),
@@ -993,7 +993,7 @@ function normalizeBankState(state) {
     };
 }
 
-// #6: загрузка банка из os_bank
+
 function loadBankState() {
     bank = null;
     bankLoadError = false;
@@ -1019,7 +1019,7 @@ function loadBankState() {
     bank = normalizeBankState(stored.value);
 }
 
-// #4: стартовые счета: Debit 10 000, лимит 30 000
+
 function createInitialBankState(email) {
     return {
         userEmail: email,
@@ -1030,7 +1030,7 @@ function createInitialBankState(email) {
     };
 }
 
-// #4, доработано в #6: создание или привязка банка к профилю
+
 function ensureBankState() {
     if (profile === null) {
         return false;
@@ -1060,14 +1060,14 @@ function ensureBankState() {
     return true;
 }
 
-// #4: проверка владельца банка
+
 function bankBelongsToProfile() {
     return bank !== null &&
         profile !== null &&
         bank.userEmail.toLowerCase() === profile.email;
 }
 
-// #4: проверка доступа к банку
+
 function bankAccessible() {
     return isLoggedIn &&
         profile !== null &&
@@ -1076,12 +1076,12 @@ function bankAccessible() {
         bankBelongsToProfile();
 }
 
-// #4: расчёт доступного кредита
+
 function availableCredit(state) {
     return state.creditLimit - state.creditDebt;
 }
 
-// #4: проверка доступа к банку перед операцией
+
 function requireBankAccess(messageElement) {
     if (!isLoggedIn || profile === null) {
         setMessage(messageElement, "Для банковских операций выполните учебный вход.", true);
@@ -1106,7 +1106,7 @@ function requireBankAccess(messageElement) {
     return true;
 }
 
-// #4, доработано в #6: чтение и проверка суммы
+
 function readAmount(input, messageElement) {
     let text = input.value.trim();
 
@@ -1115,7 +1115,7 @@ function readAmount(input, messageElement) {
         return null;
     }
 
-    // #6: строгая проверка суммы — только цифры (отклоняет 1e3, +500, дроби)
+    
     if (!/^\d+$/.test(text)) {
         setMessage(messageElement, "Сумма должна быть целым положительным числом (например, 500).", true);
         return null;
@@ -1131,7 +1131,7 @@ function readAmount(input, messageElement) {
     return amount;
 }
 
-// #4: следующий ID операции
+
 function nextTransactionId(transactions) {
     let maxId = 0;
 
@@ -1144,7 +1144,7 @@ function nextTransactionId(transactions) {
     return maxId + 1;
 }
 
-// #4: создание записи операции
+
 function createTransaction(state, type, amount, interest, orderId, debitAfter, debtAfter) {
     return {
         id: nextTransactionId(state.transactions),
@@ -1158,7 +1158,7 @@ function createTransaction(state, type, amount, interest, orderId, debitAfter, d
     };
 }
 
-// #4, доработано в #5, #6: сохранение банка и обновление интерфейса
+
 function commitBankState(nextState) {
     if (!isValidBankState(nextState)) {
         setMessage(bankMessageElement, "Операция отклонена: нарушена целостность счетов.", true);
@@ -1189,7 +1189,7 @@ function commitBankState(nextState) {
     return true;
 }
 
-// #4, доработано в #5, #6: поиск платежа по заказу
+
 function findPaymentTransaction(order) {
     if (order === null || typeof order !== "object" || typeof order.userEmail !== "string") {
         return null;
@@ -1215,12 +1215,12 @@ function findPaymentTransaction(order) {
     return null;
 }
 
-// #4, доработано в #5: определение факта оплаты заказа
+
 function isOrderPaid(order) {
     return findPaymentTransaction(order) !== null;
 }
 
-// #4: подпись типа операции
+
 function transactionLabel(transaction) {
     if (transaction.type === "TOP_UP") {
         return "Пополнение Debit";
@@ -1241,7 +1241,7 @@ function transactionLabel(transaction) {
     return "Оплата заказа №" + transaction.orderId + " (Credit)";
 }
 
-// #4, доработано в #6: отрисовка счетов и истории операций
+
 function renderBank() {
     navBankButton.disabled = !isLoggedIn || profile === null;
 
@@ -1256,7 +1256,7 @@ function renderBank() {
         if (!isLoggedIn || profile === null) {
             transactionsEmptyElement.textContent = "Операций пока нет";
             setMessage(bankMessageElement, "Банк доступен только после учебного входа.", true);
-        // #6: при повреждённом os_bank показывается ошибка, а не «Операций пока нет»
+        
         } else if (bankLoadError) {
             transactionsEmptyElement.textContent = "История операций недоступна: os_bank повреждён";
             setMessage(bankMessageElement, "Сохранённые счета повреждены. Счета не перезаписаны, операции заблокированы.", true);
@@ -1309,7 +1309,7 @@ function renderBank() {
     }
 }
 
-// #4: пополнение Debit
+
 function handleTopUp(event) {
     event.preventDefault();
 
@@ -1350,7 +1350,7 @@ function handleTopUp(event) {
     setMessage(topupMessageElement, "Debit пополнен на " + formatPrice(amount) + ".", false);
 }
 
-// #4: перевод Credit → Debit с процентами
+
 function handleCreditToDebit(event) {
     event.preventDefault();
 
@@ -1407,7 +1407,7 @@ function handleCreditToDebit(event) {
         false);
 }
 
-// #4: погашение Debit → Credit
+
 function handleDebitToCredit(event) {
     event.preventDefault();
 
@@ -1465,7 +1465,7 @@ function handleDebitToCredit(event) {
         false);
 }
 
-// #4: оплата заказа Debit или Credit
+
 function payOrder(order, messageElement) {
     if (!isLoggedIn || profile === null) {
         setMessage(messageElement, "Для оплаты заказа выполните учебный вход.", true);
@@ -1549,7 +1549,7 @@ function payOrder(order, messageElement) {
         false);
 }
 
-// #4, доработано в #5: загрузка Google Identity Services
+
 function loadGoogleIdentityScript(callback) {
     if (window.google && google.accounts && google.accounts.id) {
         callback(true);
@@ -1569,7 +1569,7 @@ function loadGoogleIdentityScript(callback) {
     document.head.appendChild(script);
 }
 
-// #4, доработано в #5: декодирование Google-токена
+
 function decodeGoogleCredential(credential) {
     try {
         let parts = credential.split(".");
@@ -1597,7 +1597,7 @@ function decodeGoogleCredential(credential) {
     }
 }
 
-// #4, доработано в #5: проверка данных Google
+
 function isValidGooglePayload(payload) {
     if (payload === null || typeof payload !== "object") {
         return false;
@@ -1622,7 +1622,7 @@ function isValidGooglePayload(payload) {
     return isValidEmailText(payload.email);
 }
 
-// #4, доработано в #6: вход через Google
+
 function handleGoogleCredential(response) {
     setMessage(loginMessageElement, "", true);
 
@@ -1684,7 +1684,7 @@ function handleGoogleCredential(response) {
         false);
 }
 
-// #4: инициализация кнопки Google
+
 function initGoogleSignIn() {
     if (GOOGLE_CLIENT_ID === "") {
         googleSignInContainer.hidden = true;
@@ -1736,14 +1736,14 @@ function initGoogleSignIn() {
     });
 }
 
-// #4: отключение авто-выбора Google
+
 function disableGoogleAutoSelect() {
     if (window.google && google.accounts && google.accounts.id) {
         google.accounts.id.disableAutoSelect();
     }
 }
 
-// #5: эмодзи для товара
+
 function productEmoji(product) {
     let name = product.name.toLowerCase();
 
@@ -1802,7 +1802,7 @@ function productEmoji(product) {
     return "📦";
 }
 
-// #5: число проданных единиц товара
+
 function countSoldUnits(productId) {
     if (ordersLoadError || bankLoadError) {
         return -1;
@@ -1831,7 +1831,7 @@ function countSoldUnits(productId) {
     return units;
 }
 
-// #5: выбор категории фильтра
+
 function selectCategory(name, button) {
     selectedCategory = name;
 
@@ -1846,7 +1846,7 @@ function selectCategory(name, button) {
     updateCatalog();
 }
 
-// #5: кнопки категорий
+
 function renderCategoryButtons() {
     categoryButtonsElement.innerHTML = "";
 
@@ -1890,7 +1890,7 @@ function renderCategoryButtons() {
     }
 }
 
-// #1–3, доработано в #5: отрисовка списка товаров
+
 function showProducts(list) {
     catalogElement.innerHTML = "";
 
@@ -1972,7 +1972,7 @@ function showProducts(list) {
     counterElement.textContent = "Всего товаров: " + list.length;
 }
 
-// #1–3, доработано в #5: фильтрация каталога
+
 function filterProducts() {
     let result = [];
 
@@ -1996,7 +1996,7 @@ function filterProducts() {
     return result;
 }
 
-// #1–3, доработано в #5: сортировка каталога
+
 function sortProducts(list, direction) {
     let copy = [];
 
@@ -2015,7 +2015,7 @@ function sortProducts(list, direction) {
     return copy;
 }
 
-// #1–3: обновление каталога и счётчика
+
 function updateCatalog() {
     let list = filterProducts();
 
@@ -2026,7 +2026,7 @@ function updateCatalog() {
     showProducts(list);
 }
 
-// #1–3, доработано в #5: сброс выбранного товара
+
 function clearSelectedProduct() {
     selectedProductId = null;
     detailsInput.value = "";
@@ -2035,7 +2035,7 @@ function clearSelectedProduct() {
     setMessage(detailsMessageElement, "", true);
 }
 
-// #1–3, доработано в #5: показ карточки товара по ID
+
 function showDetails(id) {
     let product = findProductById(id);
 
@@ -2080,7 +2080,7 @@ function showDetails(id) {
     setMessage(detailsMessageElement, "", true);
 }
 
-// #1–3: применение фильтров
+
 function applyFilters() {
     let minText = minPriceInput.value.trim();
     let maxText = maxPriceInput.value.trim();
@@ -2122,7 +2122,7 @@ function applyFilters() {
     updateCatalog();
 }
 
-// #1–3, доработано в #5: сброс фильтров
+
 function resetFilters() {
     searchInput.value = "";
     minPriceInput.value = "";
@@ -2137,7 +2137,7 @@ function resetFilters() {
 
     renderCategoryButtons();
 
-// #1–3: обработчики каталога, корзины и Checkout
+
     let sortButtons = document.querySelectorAll(".sort-btn");
 
     for (let i = 0; i < sortButtons.length; i++) {
@@ -2149,7 +2149,7 @@ function resetFilters() {
     updateCatalog();
 }
 
-// #1–3: поиск позиции корзины
+
 function findCartIndex(productId) {
     for (let i = 0; i < cart.length; i++) {
         if (cart[i].productId === productId) {
@@ -2160,7 +2160,7 @@ function findCartIndex(productId) {
     return -1;
 }
 
-// #6: проверка возможности менять корзину
+
 function requireCartWritable(messageElement) {
     if (cartLoadError) {
         setMessage(messageElement, "Сохранённая корзина (os_cart) повреждена или недоступна. Действие отклонено, данные не перезаписаны.", true);
@@ -2170,7 +2170,7 @@ function requireCartWritable(messageElement) {
     return true;
 }
 
-// #5, доработано в #6: добавление товара в корзину
+
 function addProductToCart(productId, messageElement) {
     if (!requireCartWritable(messageElement)) {
         return;
@@ -2200,7 +2200,7 @@ function addProductToCart(productId, messageElement) {
     setMessage(messageElement, "Товар «" + product.name + "» добавлен в корзину.", false);
 }
 
-// #1–3, доработано в #5: добавление товара по ID из формы
+
 function addToCart() {
     if (selectedProductId === null) {
         setMessage(detailsMessageElement, "Сначала выберите товар по ID.", true);
@@ -2210,14 +2210,14 @@ function addToCart() {
     addProductToCart(selectedProductId, detailsMessageElement);
 }
 
-// #5, доработано в #6: проверка недоступных товаров в корзине
+
 function cartHasUnavailable() {
     let data = calculateCart();
 
     return data.unavailableCount > 0 || data.lines.length !== cart.length;
 }
 
-// #6: единый расчёт корзины
+
 function calculateCart() {
     let lines = [];
     let units = 0;
@@ -2255,7 +2255,7 @@ function calculateCart() {
     };
 }
 
-// #1–3, доработано в #4, #5, #6: отрисовка корзины
+
 function updateCart() {
     cartListElement.innerHTML = "";
 
@@ -2353,7 +2353,7 @@ function updateCart() {
     saveCartState();
 }
 
-// #4, доработано в #6: сохранение корзины
+
 function saveCartState() {
     if (cartLoadError) {
         return false;
@@ -2362,7 +2362,7 @@ function saveCartState() {
     return saveJSON(STORAGE_CART, copyCart(cart));
 }
 
-// #4, доработано в #5, #6: завершение входа
+
 function completeLogin(userProfile) {
     resetAdminMode();
     profile = copyProfile(userProfile);
@@ -2377,7 +2377,7 @@ function completeLogin(userProfile) {
     showView("account");
 }
 
-// #4, доработано в #5, #6: выход из профиля
+
 function leaveUser(message) {
     disableGoogleAutoSelect();
     resetAdminMode();
@@ -2393,7 +2393,7 @@ function leaveUser(message) {
     setMessage(accountMessageElement, message, false);
 }
 
-// #1–3, доработано в #6: изменение количества товара
+
 function changeQuantity(productId, delta) {
     if (!requireCartWritable(cartMessageElement)) {
         return;
@@ -2419,7 +2419,7 @@ function changeQuantity(productId, delta) {
     updateCart();
 }
 
-// #1–3, доработано в #6: удаление позиции из корзины
+
 function removeFromCart(productId) {
     if (!requireCartWritable(cartMessageElement)) {
         return;
@@ -2437,7 +2437,7 @@ function removeFromCart(productId) {
     setMessage(cartMessageElement, "Позиция удалена из корзины.", false);
 }
 
-// #1–3, доработано в #6: очистка корзины
+
 function clearCart() {
     if (!requireCartWritable(cartMessageElement)) {
         return;
@@ -2455,7 +2455,7 @@ function clearCart() {
     setMessage(cartMessageElement, "Корзина очищена. Каталог и фильтры не изменены.", false);
 }
 
-// #1–3: заказы текущего пользователя
+
 function currentUserOrders() {
     let result = [];
 
@@ -2476,7 +2476,7 @@ function currentUserOrders() {
     return result;
 }
 
-// #1–3, доработано в #4, #5, #6: отрисовка личного кабинета
+
 function renderAccount() {
     navOrdersButton.disabled = !isLoggedIn;
     navBankButton.disabled = !isLoggedIn || profile === null;
@@ -2511,7 +2511,7 @@ function renderAccount() {
     accountEmptyElement.textContent = userOrders.length === 0 ? "У вас пока нет заказов" : "";
 }
 
-// #1–3, доработано в #4, #6: регистрация профиля
+
 function handleRegister(event) {
     event.preventDefault();
     setMessage(registerMessageElement, "", true);
@@ -2564,7 +2564,7 @@ function handleRegister(event) {
         false);
 }
 
-// #1–3, доработано в #4, #6: вход по email
+
 function handleLogin(event) {
     event.preventDefault();
     setMessage(loginMessageElement, "", true);
@@ -2597,12 +2597,12 @@ function handleLogin(event) {
     setMessage(accountMessageElement, "Вы вошли как " + savedProfile.name + " (" + savedProfile.email + ").", false);
 }
 
-// #1–3, доработано в #4: выход из профиля
+
 function handleLogout() {
     leaveUser("Вы вышли из учебного профиля. Каталог и корзина доступны без входа.");
 }
 
-// #1–3, доработано в #5, #6: превью Checkout
+
 function renderCheckoutPreview() {
     checkoutPreview.innerHTML = "";
     let data = calculateCart();
@@ -2632,7 +2632,7 @@ function renderCheckoutPreview() {
     checkoutPreview.appendChild(summary);
 }
 
-// #1–3, доработано в #5, #6: открытие Checkout
+
 function openCheckout() {
     setMessage(cartMessageElement, "", true);
     setMessage(checkoutMessageElement, "", true);
@@ -2687,7 +2687,7 @@ function openCheckout() {
     checkoutPanel.scrollIntoView({ block: "start" });
 }
 
-// #1–3, доработано в #5, #6: сборка позиций заказа
+
 function buildCheckoutItems() {
     let data = calculateCart();
 
@@ -2720,7 +2720,7 @@ function buildCheckoutItems() {
     return { items: items, total: data.total };
 }
 
-// #1–3, доработано в #5: создание заказа
+
 function handleCheckoutSubmit(event) {
     event.preventDefault();
     setMessage(checkoutMessageElement, "", true);
@@ -2815,14 +2815,14 @@ function handleCheckoutSubmit(event) {
     checkoutSuccessElement.scrollIntoView({ block: "center" });
 }
 
-// #1–3: возврат к корзине
+
 function backToCart() {
     checkoutPanel.hidden = true;
     setMessage(checkoutMessageElement, "", true);
     setMessage(cartMessageElement, "", true);
 }
 
-// #1–3: форматирование даты заказа
+
 function formatOrderDate(value) {
     let date = new Date(value);
 
@@ -2833,7 +2833,7 @@ function formatOrderDate(value) {
     return date.toLocaleString("ru-RU");
 }
 
-// #5: стадия заказа из os_order_admin
+
 function orderFulfillmentStatus(orderId) {
     for (let i = 0; i < orderAdmin.length; i++) {
         if (orderAdmin[i].orderId === orderId) {
@@ -2844,7 +2844,7 @@ function orderFulfillmentStatus(orderId) {
     return FULFILLMENT_NEW;
 }
 
-// #5: копия стадий заказов
+
 function copyOrderAdmin() {
     let result = [];
 
@@ -2858,7 +2858,7 @@ function copyOrderAdmin() {
     return result;
 }
 
-// #5: бейдж стадии заказа
+
 function createStageBadge(stage) {
     let badge = document.createElement("span");
     badge.className = "stage-badge stage-" + (stage === null ? "unknown" : stage.toLowerCase());
@@ -2866,7 +2866,7 @@ function createStageBadge(stage) {
     return badge;
 }
 
-// #1–3, доработано в #4, #5, #6: отрисовка истории заказов
+
 function renderOrders() {
     ordersListElement.innerHTML = "";
 
@@ -2953,7 +2953,7 @@ function renderOrders() {
             let payButton = document.createElement("button");
             payButton.type = "button";
             payButton.className = "pay-order-btn";
-            // #6: кнопка «Оплатить повторно» для проверки запрета повторной оплаты
+            
             payButton.textContent = paid ? "Оплатить повторно" : "Оплатить";
             payButton.addEventListener("click", function () {
                 payOrder(order, ordersMessageElement);
@@ -2965,7 +2965,7 @@ function renderOrders() {
     }
 }
 
-// #5: сброс режима администратора
+
 function resetAdminMode() {
     isAdmin = false;
     adminNavElement.hidden = true;
@@ -2974,7 +2974,7 @@ function resetAdminMode() {
     resetProductForm();
 }
 
-// #5: проверка прав администратора
+
 function requireAdmin(messageElement) {
     if (!isLoggedIn || profile === null) {
         setMessage(messageElement, "Действие доступно только после учебного входа.", true);
@@ -2989,7 +2989,7 @@ function requireAdmin(messageElement) {
     return true;
 }
 
-// #5: включение режима администратора
+
 function enableAdminMode() {
     if (!isLoggedIn || profile === null) {
         setMessage(accountMessageElement, "Режим администратора доступен только после учебного входа.", true);
@@ -3008,14 +3008,14 @@ function enableAdminMode() {
     showView("admin-products");
 }
 
-// #5: выход из режима администратора
+
 function exitAdminMode() {
     resetAdminMode();
     showView("account");
     setMessage(accountMessageElement, "Режим администратора выключен. Для возврата включите его снова.", false);
 }
 
-// #5: сохранение каталога
+
 function saveCatalog(next) {
     if (!isValidCatalog(next)) {
         setMessage(productsMessageElement, "Не удалось сохранить каталог: нарушена целостность данных.", true);
@@ -3039,7 +3039,7 @@ function saveCatalog(next) {
     return true;
 }
 
-// #5: таблица товаров в админ-панели
+
 function renderProductsTable() {
     productsTbodyElement.innerHTML = "";
 
@@ -3142,7 +3142,7 @@ function renderProductsTable() {
     }
 }
 
-// #5: список категорий в форме товара
+
 function renderProductCategoryOptions() {
     let current = productCategorySelect.value;
     productCategorySelect.innerHTML = "";
@@ -3161,7 +3161,7 @@ function renderProductCategoryOptions() {
     }
 }
 
-// #5: сброс формы товара
+
 function resetProductForm() {
     productForm.reset();
     productLookupIdInput.value = "";
@@ -3173,7 +3173,7 @@ function resetProductForm() {
     setMessage(productMessageElement, "", true);
 }
 
-// #5: загрузка товара в форму редактирования
+
 function startProductEdit(id) {
     if (catalogLoadError) {
         setMessage(productsMessageElement, "Каталог повреждён: редактирование недоступно.", true);
@@ -3207,7 +3207,7 @@ function startProductEdit(id) {
     productForm.scrollIntoView({ block: "start" });
 }
 
-// #5: добавление или изменение товара
+
 function handleProductSubmit(event) {
     event.preventDefault();
 
@@ -3318,7 +3318,7 @@ function handleProductSubmit(event) {
     setMessage(productMessageElement, message, false);
 }
 
-// #5: перевод товара в архив и обратно
+
 function toggleProductArchive(id) {
     if (!requireAdmin(productsMessageElement)) {
         return;
@@ -3377,7 +3377,7 @@ function toggleProductArchive(id) {
     setMessage(productsMessageElement, message, false);
 }
 
-// #5: проверка товара в заказах
+
 function productUsedInOrders(productId) {
     for (let i = 0; i < orders.length; i++) {
         let order = orders[i];
@@ -3396,7 +3396,7 @@ function productUsedInOrders(productId) {
     return false;
 }
 
-// #5, доработано в #6: проверка товара в корзине
+
 function productUsedInCarts(productId) {
     for (let i = 0; i < cart.length; i++) {
         if (cart[i].productId === productId) {
@@ -3407,7 +3407,7 @@ function productUsedInCarts(productId) {
     return false;
 }
 
-// #5: удаление товара навсегда
+
 function deleteProduct(id) {
     if (!requireAdmin(productsMessageElement)) {
         return;
@@ -3487,7 +3487,7 @@ function deleteProduct(id) {
     setMessage(productsMessageElement, "Товар ID " + id + " «" + product.name + "» удалён навсегда.", false);
 }
 
-// #5: проверка дубля категории
+
 function categoryExists(name) {
     let key = name.trim().toLowerCase();
 
@@ -3500,7 +3500,7 @@ function categoryExists(name) {
     return false;
 }
 
-// #5: число товаров в категории с архивными
+
 function countProductsInCategory(name) {
     let count = 0;
 
@@ -3513,7 +3513,7 @@ function countProductsInCategory(name) {
     return count;
 }
 
-// #5: список категорий в админ-панели
+
 function renderCategories() {
     categoriesListElement.innerHTML = "";
 
@@ -3572,7 +3572,7 @@ function renderCategories() {
     }
 }
 
-// #5: добавление категории
+
 function handleCategorySubmit(event) {
     event.preventDefault();
 
@@ -3613,7 +3613,7 @@ function handleCategorySubmit(event) {
     setMessage(categoriesMessageElement, "Категория «" + name + "» добавлена.", false);
 }
 
-// #5: переименование категории у всех товаров
+
 function renameCategory(oldName, rawValue) {
     if (!requireAdmin(categoriesMessageElement)) {
         return;
@@ -3682,7 +3682,7 @@ function renameCategory(oldName, rawValue) {
         false);
 }
 
-// #5: удаление пустой категории
+
 function deleteCategory(name) {
     if (!requireAdmin(categoriesMessageElement)) {
         return;
@@ -3736,7 +3736,7 @@ function deleteCategory(name) {
     setMessage(categoriesMessageElement, "Категория «" + name + "» удалена.", false);
 }
 
-// #5, доработано в #6: заказы и стадии в админ-панели
+
 function renderAdminOrders() {
     adminOrdersListElement.innerHTML = "";
 
@@ -3900,7 +3900,7 @@ function renderAdminOrders() {
     }
 }
 
-// #5: смена стадии обработки заказа
+
 function changeOrderStage(order, newStatus) {
     if (!requireAdmin(adminOrdersMessageElement)) {
         return;
@@ -3986,7 +3986,7 @@ function changeOrderStage(order, newStatus) {
         false);
 }
 
-// #5: расчёт показателей аналитики
+
 function computeAnalytics() {
     let active = 0;
     let archived = 0;
@@ -4067,7 +4067,7 @@ function computeAnalytics() {
     };
 }
 
-// #5, доработано в #6: отрисовка аналитики
+
 function renderAnalytics() {
     let errors = [];
 
@@ -4150,7 +4150,7 @@ function renderAnalytics() {
     }
 }
 
-// #1–3, доработано в #4, #5: переключение разделов
+
 function showView(name) {
     if (name === "orders" && (!isLoggedIn || profile === null)) {
         setMessage(accountMessageElement, "История заказов доступна только после входа.", true);
@@ -4206,7 +4206,7 @@ function showView(name) {
     window.scrollTo(0, 0);
 }
 
-// #1–3, доработано в #4, #5, #6: чтение положительного целого ID
+
 function readPositiveId(value) {
     let text = value.trim();
 
@@ -4312,7 +4312,7 @@ document.querySelector("#cart-remove").addEventListener("click", function () {
     removeFromCart(id);
 });
 
-// #4: профиль, банк и Google
+
 registerForm.addEventListener("submit", handleRegister);
 loginForm.addEventListener("submit", handleLogin);
 topupForm.addEventListener("submit", handleTopUp);
@@ -4325,7 +4325,7 @@ document.querySelector("#go-bank").addEventListener("click", function () {
 document.querySelector("#go-orders").addEventListener("click", function () {
     showView("orders");
 });
-// #5: админ-панель
+
 document.querySelector("#admin-mode").addEventListener("click", enableAdminMode);
 document.querySelector("#admin-exit").addEventListener("click", exitAdminMode);
 document.querySelector("#admin-exit-2").addEventListener("click", exitAdminMode);
@@ -4355,7 +4355,7 @@ categoryForm.addEventListener("submit", handleCategorySubmit);
 ordersPaidFilter.addEventListener("change", renderAdminOrders);
 ordersStageFilter.addEventListener("change", renderAdminOrders);
 
-// #5: переходы из верхней панели
+
 document.querySelector("#top-cart-btn").addEventListener("click", function () {
     showView("cart");
 });
@@ -4366,9 +4366,9 @@ document.querySelector("#logo-home").addEventListener("click", function () {
     showView("catalog");
 });
 
-// #1–3, доработано в #4, #5, #6: запуск приложения
+
 async function init() {
-    // #6: разовая миграция старых ключей перед загрузкой данных
+    
     migrateLegacyStorage();
 
     let hasStoredCatalog = false;

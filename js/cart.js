@@ -1,10 +1,10 @@
-// #7 / #1–3 / #4 / #5 / #6: корзина и предварительная сумма по текущему каталогу.
-// Чистые операции над переданными корзиной и списком товаров.
-// Сохранение корзины выполняет store.commitCart().
+
+
+
 
 import { findProductById } from "./catalog.js";
 
-// #1–3 / #4 / #5: очистка и проверка корзины при загрузке
+
 export function sanitizeCart(rawCart) {
     let result = [];
 
@@ -42,7 +42,7 @@ export function sanitizeCart(rawCart) {
     return result;
 }
 
-// #4: копия корзины
+
 export function copyCart(items) {
     let result = [];
 
@@ -53,7 +53,7 @@ export function copyCart(items) {
     return result;
 }
 
-// #1–3: поиск позиции корзины
+
 export function findCartIndex(cart, productId) {
     for (let i = 0; i < cart.length; i++) {
         if (cart[i].productId === productId) {
@@ -64,7 +64,7 @@ export function findCartIndex(cart, productId) {
     return -1;
 }
 
-// #6: единый расчёт корзины по текущим ценам каталога
+
 export function calculateCart(cart, products) {
     let lines = [];
     let units = 0;
@@ -102,14 +102,14 @@ export function calculateCart(cart, products) {
     };
 }
 
-// #5 / #6: проверка недоступных товаров в корзине
+
 export function cartHasUnavailable(cart, products) {
     let data = calculateCart(cart, products);
 
     return data.unavailableCount > 0 || data.lines.length !== cart.length;
 }
 
-// #5 / #6: добавление товара в корзину (новая копия корзины)
+
 export function addProductToCart(cart, products, productId) {
     let product = findProductById(products, productId);
 
@@ -144,7 +144,7 @@ export function addProductToCart(cart, products, productId) {
     };
 }
 
-// #1–3 / #6: изменение количества товара
+
 export function changeQuantity(cart, productId, delta) {
     let nextCart = copyCart(cart);
     let index = findCartIndex(nextCart, productId);
@@ -167,7 +167,7 @@ export function changeQuantity(cart, productId, delta) {
     return { ok: true, nextCart: nextCart, message: "Количество изменено." };
 }
 
-// #1–3 / #6: удаление позиции из корзины
+
 export function removeFromCart(cart, productId) {
     let nextCart = copyCart(cart);
     let index = findCartIndex(nextCart, productId);
@@ -183,7 +183,7 @@ export function removeFromCart(cart, productId) {
     return { ok: true, nextCart: nextCart, message: "Позиция удалена из корзины." };
 }
 
-// #1–3 / #5 / #6: сборка позиций заказа из текущего каталога
+
 export function buildCheckoutItems(cart, products) {
     let data = calculateCart(cart, products);
 

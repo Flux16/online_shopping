@@ -1,6 +1,6 @@
-// #7 / #5 / #6: административный допуск, стадии обработки заказов и таблица админ-заказов.
-// Чистые функции над переданными заказами, стадиями и банком.
-// Сохранение стадий выполняет store.commitOrderAdmin().
+
+
+
 
 import {
     FULFILLMENT_NEW,
@@ -11,7 +11,7 @@ import {
 import { isValidFulfillmentStatus } from "./validators.js";
 import { isOrderPaid } from "./bank.js";
 
-// #5: стадия заказа из os_order_admin
+
 export function orderFulfillmentStatus(orderAdmin, orderId) {
     for (let i = 0; i < orderAdmin.length; i++) {
         if (orderAdmin[i].orderId === orderId) {
@@ -22,7 +22,7 @@ export function orderFulfillmentStatus(orderAdmin, orderId) {
     return FULFILLMENT_NEW;
 }
 
-// #5: копия стадий заказов
+
 export function copyOrderAdmin(orderAdmin) {
     let result = [];
 
@@ -36,7 +36,7 @@ export function copyOrderAdmin(orderAdmin) {
     return result;
 }
 
-// #5 / #6: проверка структуры os_order_admin при загрузке
+
 export function parseOrderAdmin(parsed) {
     let seenIds = [];
     let loaded = [];
@@ -60,7 +60,7 @@ export function parseOrderAdmin(parsed) {
     return { ok: true, records: loaded };
 }
 
-// #5: проверка прав администратора
+
 export function checkAdminAccess(input) {
     if (!input.isLoggedIn || input.profile === null) {
         return { ok: false, message: "Действие доступно только после учебного входа." };
@@ -73,7 +73,7 @@ export function checkAdminAccess(input) {
     return { ok: true, message: "" };
 }
 
-// #5: смена стадии обработки заказа (только вперёд, только для оплаченного PROCESSING)
+
 export function changeOrderStage(input) {
     let access = checkAdminAccess(input);
 
@@ -170,7 +170,7 @@ export function changeOrderStage(input) {
     };
 }
 
-// #5 / #6: подготовка данных для таблицы админ-заказов (фильтры и предупреждения)
+
 export function describeAdminOrdersView(input) {
     if (!input.isAdmin) {
         return { message: "Режим администратора не включён.", isError: true, cards: [], total: 0 };
@@ -241,7 +241,7 @@ export function describeAdminOrdersView(input) {
     };
 }
 
-// #5: список допустимых стадий (для select в админ-заказах)
+
 export function fulfillmentStatuses() {
     return FULFILLMENT_STATUSES;
 }

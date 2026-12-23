@@ -1,7 +1,7 @@
-// #7 / #4 / #5 / #6: учебный банк — счета, проценты, переводы, погашение и оплата.
-// Чистые расчёты над переданным состоянием банка; единственная формула процентов — creditInterest().
-// Оплата заказа определяется по PAYMENT_DEBIT / PAYMENT_CREDIT в findPaymentTransaction() / isOrderPaid().
-// Сохранение выполняет store.commitBank().
+
+
+
+
 
 import {
     CREDIT_LIMIT,
@@ -19,7 +19,7 @@ import {
 import { formatPrice } from "./format.js";
 import { parsePositiveIntegerText } from "./validators.js";
 
-// #4: стартовые счета: Debit 10 000, лимит 30 000
+
 export function createInitialBankState(email) {
     return {
         userEmail: email,
@@ -30,7 +30,7 @@ export function createInitialBankState(email) {
     };
 }
 
-// #4: нормализация состояния банка
+
 export function normalizeBankState(state) {
     return {
         userEmail: state.userEmail.trim().toLowerCase(),
@@ -41,24 +41,24 @@ export function normalizeBankState(state) {
     };
 }
 
-// #4: единая формула процентов по кредиту
+
 export function creditInterest(amount) {
     return Math.round(amount * CREDIT_RATE);
 }
 
-// #4: расчёт доступного кредита
+
 export function availableCredit(state) {
     return state.creditLimit - state.creditDebt;
 }
 
-// #4: проверка владельца банка
+
 export function bankBelongsToProfile(bank, profile) {
     return bank !== null &&
         profile !== null &&
         bank.userEmail.toLowerCase() === profile.email;
 }
 
-// #4 / #5 / #6: поиск платежа по заказу (единственное место определения оплаты)
+
 export function findPaymentTransaction(order, bank, bankLoadError) {
     if (order === null || typeof order !== "object" || typeof order.userEmail !== "string") {
         return null;
@@ -84,12 +84,12 @@ export function findPaymentTransaction(order, bank, bankLoadError) {
     return null;
 }
 
-// #4 / #5: определение факта оплаты заказа
+
 export function isOrderPaid(order, bank, bankLoadError) {
     return findPaymentTransaction(order, bank, bankLoadError) !== null;
 }
 
-// #4: подпись типа операции
+
 export function transactionLabel(transaction) {
     if (transaction.type === TX_TOP_UP) {
         return "Пополнение Debit";
@@ -110,7 +110,7 @@ export function transactionLabel(transaction) {
     return "Оплата заказа №" + transaction.orderId + " (Credit)";
 }
 
-// #4: проверка доступа к банку перед операцией
+
 export function checkBankAccess(input) {
     if (!input.isLoggedIn || input.profile === null) {
         return { ok: false, message: "Для банковских операций выполните учебный вход." };
@@ -131,7 +131,7 @@ export function checkBankAccess(input) {
     return { ok: true, message: "" };
 }
 
-// #4 / #6: описание состояния экрана банка для отображения
+
 export function describeBankView(input) {
     let navDisabled = !input.isLoggedIn || input.profile === null;
     let access = checkBankAccess(input);
@@ -150,7 +150,7 @@ export function describeBankView(input) {
         let emptyText = "Операций пока нет";
         let message = "Банк доступен только после учебного входа.";
 
-        // #6: при повреждённом os_bank показывается ошибка, а не «Операций пока нет»
+
         if (mode === "load-error") {
             emptyText = "История операций недоступна: os_bank повреждён";
             message = "Сохранённые счета повреждены. Счета не перезаписаны, операции заблокированы.";
@@ -184,7 +184,7 @@ export function describeBankView(input) {
     };
 }
 
-// #4 / #6: чтение и проверка суммы (без DOM)
+
 export function readAmount(text) {
     if (text.trim() === "") {
         return { ok: false, amount: null, message: "Введите сумму." };
@@ -203,7 +203,7 @@ export function readAmount(text) {
     return { ok: true, amount: amount, message: "" };
 }
 
-// #4: следующий ID операции
+
 export function nextTransactionId(transactions) {
     let maxId = 0;
 
@@ -216,7 +216,7 @@ export function nextTransactionId(transactions) {
     return maxId + 1;
 }
 
-// #4: создание записи операции
+
 export function createTransaction(state, type, amount, interest, orderId, debitAfter, debtAfter) {
     return {
         id: nextTransactionId(state.transactions),
@@ -245,7 +245,7 @@ function makeNextState(bank, debitBalance, creditDebt, type, amount, interest, o
     return nextState;
 }
 
-// #4: пополнение Debit
+
 export function topUp(bank, amount) {
     let newDebit = bank.debitBalance + amount;
 
@@ -260,7 +260,7 @@ export function topUp(bank, amount) {
     };
 }
 
-// #4: перевод Credit → Debit с процентами
+
 export function creditToDebit(bank, amount) {
     let interest = creditInterest(amount);
     let increase = amount + interest;
@@ -290,7 +290,7 @@ export function creditToDebit(bank, amount) {
     };
 }
 
-// #4: погашение Debit → Credit
+
 export function debitToCredit(bank, amount) {
     if (bank.creditDebt <= 0) {
         return { ok: false, nextState: null, message: "Задолженности нет — погашение недоступно." };
@@ -322,7 +322,7 @@ export function debitToCredit(bank, amount) {
     };
 }
 
-// #4: оплата заказа Debit или Credit (одна оплата на заказ)
+
 export function payOrder(input) {
     let order = input.order;
     let bank = input.bank;

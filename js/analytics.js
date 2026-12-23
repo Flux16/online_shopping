@@ -1,10 +1,10 @@
-// #7 / #5 / #6: аналитика по снимкам оплаченных заказов.
-// Проценты, пополнения и погашения долга не являются продажами:
-// продажи считаются только по заказам с банковской операцией PAYMENT_DEBIT / PAYMENT_CREDIT.
+
+
+
 
 import { isOrderPaid } from "./bank.js";
 
-// #5 / #6: число проданных единиц товара (-1, если данные недоступны)
+
 export function countSoldUnits(productId, input) {
     if (input.ordersLoadError || input.bankLoadError) {
         return -1;
@@ -33,7 +33,7 @@ export function countSoldUnits(productId, input) {
     return units;
 }
 
-// #5: расчёт показателей аналитики
+
 export function computeAnalytics(input) {
     let catalog = input.catalog;
     let orders = input.orders;
@@ -116,7 +116,7 @@ export function computeAnalytics(input) {
     };
 }
 
-// #5 / #6: список повреждённых источников для сообщения аналитики
+
 export function getAnalyticsErrors(input) {
     let errors = [];
 

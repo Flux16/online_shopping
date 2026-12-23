@@ -1,8 +1,8 @@
-// #7 / #4 / #5 / #6: единое состояние приложения Online Shopping.
-// Хранит каталог, корзину, профиль, заказы, банк, стадии и временные флаги сеанса.
-// Загрузка шести ключей вызывается явно из main.js.
-// Изменения — только через подтверждённые функции commit*: проверка → запись в storage → замена в памяти.
-// Не импортирует ui и main; другие модули получают состояние через getState().
+
+
+
+
+
 
 import {
     FULFILLMENT_NEW,
@@ -38,7 +38,7 @@ import { filterValidOrders } from "./orders.js";
 import { createInitialBankState, normalizeBankState } from "./bank.js";
 import { parseOrderAdmin } from "./admin.js";
 
-// #4–#6: состояние приложения (флаги ошибок загрузки — #6)
+
 const state = {
     catalog: { products: [], categories: [], nextProductId: INITIAL_NEXT_PRODUCT_ID },
     catalogLoadError: false,
@@ -63,17 +63,17 @@ const state = {
     selectedProductId: null
 };
 
-// Единая точка чтения состояния для остальных модулей и main
+
 export function getState() {
     return state;
 }
 
-// #6: проверка наличия сохранённого каталога до загрузки products.json
+
 export function hasStoredCatalog() {
     return hasStoredKey(STORAGE_CATALOG);
 }
 
-// #6: разовая миграция старых ключей в шесть основных (возвращает текст предупреждения или "")
+
 export function migrateLegacyStorage() {
     let legacyExists = false;
 
@@ -185,7 +185,7 @@ export function migrateLegacyStorage() {
     return warning;
 }
 
-// #5 / #6: загрузка каталога из os_catalog или сборка стартового каталога из products.json
+
 export function loadCatalog(seed) {
     state.catalogLoadError = false;
     state.catalog = { products: [], categories: [], nextProductId: 1 };
@@ -233,7 +233,7 @@ export function loadCatalog(seed) {
     return { ok: true, message: "" };
 }
 
-// #6: загрузка профиля из os_profile
+
 function loadProfileState() {
     state.savedProfile = null;
     state.profileLoadError = false;
@@ -260,7 +260,7 @@ function loadProfileState() {
     return "";
 }
 
-// #6: загрузка корзины из os_cart
+
 function loadCartState() {
     state.cart = [];
     state.cartLoadError = false;
@@ -285,7 +285,7 @@ function loadCartState() {
     return "";
 }
 
-// #5 / #6: загрузка заказов из os_orders
+
 function loadOrders() {
     state.ordersLoadError = false;
     state.orders = [];
@@ -321,7 +321,7 @@ function loadOrders() {
     return "";
 }
 
-// #5 / #6: загрузка стадий из os_order_admin
+
 export function loadOrderAdmin() {
     state.orderAdmin = [];
     state.orderAdminLoadError = false;
@@ -359,7 +359,7 @@ export function loadOrderAdmin() {
     return "";
 }
 
-// #6: загрузка банка из os_bank
+
 function loadBankState() {
     state.bank = null;
     state.bankLoadError = false;
@@ -384,7 +384,7 @@ function loadBankState() {
     return "";
 }
 
-// #1–3 / #4 / #5 / #6: загрузка профиля, корзины, заказов и банка
+
 export function loadSavedData() {
     let messages = [];
 
@@ -419,7 +419,7 @@ export function loadSavedData() {
     return messages;
 }
 
-// #4 / #6: создание или привязка банка к профилю (подтверждённая запись)
+
 export function ensureBankState() {
     if (state.profile === null) {
         return { ok: false, reason: "no-profile" };
@@ -444,7 +444,7 @@ export function ensureBankState() {
     return { ok: true, reason: "created" };
 }
 
-// #5 / #6: подтверждённое сохранение каталога (проверка → storage → память)
+
 export function commitCatalog(next) {
     if (!isValidCatalog(next)) {
         return { ok: false, reason: "invalid" };
@@ -458,7 +458,7 @@ export function commitCatalog(next) {
     return { ok: true, reason: "ok" };
 }
 
-// #4 / #6: подтверждённое сохранение корзины
+
 export function commitCart(nextCart) {
     if (state.cartLoadError) {
         return { ok: false, reason: "load-error" };
@@ -474,7 +474,7 @@ export function commitCart(nextCart) {
     return { ok: true, reason: "ok" };
 }
 
-// #1–3 / #5 / #6: подтверждённое сохранение заказов
+
 export function commitOrders(nextOrders) {
     if (!writeStoredJSON(STORAGE_ORDERS, nextOrders).ok) {
         return { ok: false, reason: "storage" };
@@ -484,7 +484,7 @@ export function commitOrders(nextOrders) {
     return { ok: true, reason: "ok" };
 }
 
-// #4 / #6: подтверждённое сохранение банка (целостность, владелец, storage)
+
 export function commitBank(nextState) {
     if (!isValidBankState(nextState)) {
         return { ok: false, reason: "invalid" };
@@ -504,7 +504,7 @@ export function commitBank(nextState) {
     return { ok: true, reason: "ok" };
 }
 
-// #5 / #6: подтверждённое сохранение стадий обработки
+
 export function commitOrderAdmin(next) {
     if (!writeStoredJSON(STORAGE_ORDER_ADMIN, next).ok) {
         return { ok: false, reason: "storage" };
@@ -514,7 +514,7 @@ export function commitOrderAdmin(next) {
     return { ok: true, reason: "ok" };
 }
 
-// #4 / #6: подтверждённое сохранение учебного профиля
+
 export function commitProfile(profile) {
     if (!writeStoredJSON(STORAGE_PROFILE, profile).ok) {
         return { ok: false, reason: "storage" };
@@ -524,26 +524,26 @@ export function commitProfile(profile) {
     return { ok: true, reason: "ok" };
 }
 
-// #4 / #5 / #6: временный вход в учебный профиль (не сохраняется в localStorage)
+
 export function login(profile) {
     state.isAdmin = false;
     state.profile = copyProfile(profile);
     state.isLoggedIn = true;
 }
 
-// #4 / #5 / #6: временный выход из профиля
+
 export function logout() {
     state.isAdmin = false;
     state.profile = null;
     state.isLoggedIn = false;
 }
 
-// #5: временный режим администратора
+
 export function setAdminMode(value) {
     state.isAdmin = value === true;
 }
 
-// #1–3 / #5: локальная сессия каталога (фильтры, сортировка, выбранный товар)
+
 export function setSelectedCategory(name) {
     state.selectedCategory = name;
 }
@@ -570,7 +570,7 @@ export function setSelectedProduct(id) {
     state.selectedProductId = id;
 }
 
-// #5: значение стадии по умолчанию (для отрисовки без записи)
+
 export function defaultFulfillmentStatus() {
     return FULFILLMENT_NEW;
 }
