@@ -1,5 +1,5 @@
-
-
+// orders.js (ТЗ №7) — создание заказа со снимком данных
+// и чтение истории заказов.
 
 
 import { ORDER_STATUS_CREATED } from "./constants.js";

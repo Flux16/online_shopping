@@ -1,5 +1,5 @@
-
-
+// account.js (ТЗ №7) — учебная регистрация, вход, выход
+// и временное состояние доступа.
 
 
 import { isValidEmailText, isValidGooglePayload } from "./validators.js";

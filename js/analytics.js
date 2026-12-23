@@ -1,5 +1,5 @@
-
-
+// analytics.js (ТЗ №7) — оплаченные заказы, сумма продаж,
+// средний чек и рейтинг.
 
 
 import { isOrderPaid } from "./bank.js";

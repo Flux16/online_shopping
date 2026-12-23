@@ -1,5 +1,5 @@
-
-
+// catalog.js (ТЗ №7) — товары, категории, поиск, сортировка, архив
+// и проверка ссылок перед удалением.
 
 
 import { isValidCatalogProduct, isValidSeedProduct, parsePositivePriceText } from "./validators.js";
