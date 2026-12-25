@@ -142,8 +142,12 @@ export function setMessage(element, text, isError) {
 
     if (text !== "" && isError === false) {
         element.classList.add("ok");
+        element.classList.add("status-success");
+        element.classList.remove("status-error");
     } else {
         element.classList.remove("ok");
+        element.classList.remove("status-success");
+        element.classList.add("status-error");
     }
 }
 
@@ -214,7 +218,7 @@ export function productEmoji(product) {
 
 export function createStageBadge(stage) {
     let badge = document.createElement("span");
-    badge.className = "stage-badge stage-" + (stage === null ? "unknown" : stage.toLowerCase());
+    badge.className = "stage-badge status-badge stage-" + (stage === null ? "unknown" : stage.toLowerCase());
     badge.textContent = stage === null ? "Н/Д" : stage;
     return badge;
 }
@@ -226,7 +230,7 @@ export function renderCategoryButtons(categories, selectedCategory) {
 
     let allButton = document.createElement("button");
     allButton.type = "button";
-    allButton.className = "category-btn";
+    allButton.className = "btn category-btn";
     allButton.setAttribute("data-category", "all");
     allButton.textContent = "Все товары";
 
@@ -243,7 +247,7 @@ export function renderCategoryButtons(categories, selectedCategory) {
         let category = categories[i];
         let button = document.createElement("button");
         button.type = "button";
-        button.className = "category-btn";
+        button.className = "btn category-btn";
         button.setAttribute("data-category", category);
         button.textContent = category;
 
@@ -277,7 +281,7 @@ export function renderProducts(list, options) {
         for (let i = 0; i < list.length; i++) {
             let product = list[i];
             let card = document.createElement("article");
-            card.className = "product-card";
+            card.className = "product-card card";
             card.setAttribute("data-id", product.id);
 
             let thumb = document.createElement("div");
@@ -318,7 +322,7 @@ export function renderProducts(list, options) {
 
             let button = document.createElement("button");
             button.type = "button";
-            button.className = "product-add";
+            button.className = "btn btn-primary product-add";
             button.textContent = "В корзину";
             button.addEventListener("click", (function (id) {
                 return function () {
@@ -348,7 +352,7 @@ export function renderProducts(list, options) {
 
 export function clearProductDetails() {
     elements.detailsInput.value = "";
-    elements.details.className = "details";
+    elements.details.className = "details card";
     elements.details.textContent = "Товар не выбран";
     setMessage(elements.detailsMessage, "", true);
 }
@@ -356,7 +360,7 @@ export function clearProductDetails() {
 
 export function renderProductDetails(product) {
     elements.detailsInput.value = product.id;
-    elements.details.className = "details product-details";
+    elements.details.className = "details card product-details";
     elements.details.innerHTML = "";
 
     let thumb = document.createElement("div");
@@ -414,7 +418,7 @@ export function renderCart(view) {
             let product = line.product;
 
             let row = document.createElement("div");
-            row.className = "cart-item";
+            row.className = "cart-item card";
 
             if (line.unavailable) {
                 row.classList.add("cart-unavailable");
@@ -459,7 +463,7 @@ export function renderCart(view) {
 
             let remove = document.createElement("button");
             remove.type = "button";
-            remove.className = "item-remove";
+            remove.className = "btn btn-danger-soft btn-sm item-remove";
             remove.textContent = "Удалить";
             remove.addEventListener("click", (function (id) {
                 return function () {
@@ -577,7 +581,7 @@ export function renderOrders(view) {
         let order = cardData.order;
 
         let card = document.createElement("div");
-        card.className = "order-card";
+        card.className = "order-card card";
 
         let title = document.createElement("h3");
         title.textContent = "Заказ №" + order.id + " — " + formatPrice(order.total);
@@ -636,7 +640,7 @@ export function renderOrders(view) {
         if (paid !== null) {
             let payButton = document.createElement("button");
             payButton.type = "button";
-            payButton.className = "pay-order-btn";
+            payButton.className = "btn btn-success pay-order-btn";
 
             payButton.textContent = paid ? "Оплатить повторно" : "Оплатить";
             payButton.addEventListener("click", (function (orderId) {
@@ -803,7 +807,7 @@ export function renderProductsTable(view) {
 
         let stateCell = document.createElement("td");
         let stateBadge = document.createElement("span");
-        stateBadge.className = product.isArchived ? "state-badge state-archived" : "state-badge state-active";
+        stateBadge.className = product.isArchived ? "state-badge status-badge state-archived" : "state-badge status-badge state-active";
         stateBadge.textContent = product.isArchived ? "В архиве" : "Активен";
         stateCell.appendChild(stateBadge);
         row.appendChild(stateCell);
@@ -814,7 +818,7 @@ export function renderProductsTable(view) {
 
         let editButton = document.createElement("button");
         editButton.type = "button";
-        editButton.className = "small-btn";
+        editButton.className = "btn btn-secondary btn-sm small-btn";
         editButton.textContent = "Изменить";
         editButton.addEventListener("click", (function (id) {
             return function () {
@@ -825,7 +829,7 @@ export function renderProductsTable(view) {
 
         let archiveButton = document.createElement("button");
         archiveButton.type = "button";
-        archiveButton.className = "small-btn secondary";
+        archiveButton.className = "btn btn-secondary btn-sm small-btn";
         archiveButton.textContent = product.isArchived ? "Восстановить" : "В архив";
         archiveButton.addEventListener("click", (function (id) {
             return function () {
@@ -836,7 +840,7 @@ export function renderProductsTable(view) {
 
         let deleteButton = document.createElement("button");
         deleteButton.type = "button";
-        deleteButton.className = "small-btn danger";
+        deleteButton.className = "btn btn-danger btn-sm small-btn";
         deleteButton.textContent = "Удалить";
         deleteButton.addEventListener("click", (function (id) {
             return function () {
@@ -872,11 +876,11 @@ export function renderCategories(view) {
     for (let i = 0; i < view.categories.length; i++) {
         let category = view.categories[i];
         let row = document.createElement("div");
-        row.className = "category-row";
+        row.className = "category-row card";
 
         let input = document.createElement("input");
         input.type = "text";
-        input.className = "category-name-input";
+        input.className = "input category-name-input";
         input.value = category;
         row.appendChild(input);
 
@@ -887,7 +891,7 @@ export function renderCategories(view) {
 
         let saveButton = document.createElement("button");
         saveButton.type = "button";
-        saveButton.className = "small-btn";
+        saveButton.className = "btn btn-secondary btn-sm small-btn";
         saveButton.textContent = "Переименовать";
         saveButton.addEventListener("click", (function (oldName, inputElement) {
             return function () {
@@ -898,7 +902,7 @@ export function renderCategories(view) {
 
         let deleteButton = document.createElement("button");
         deleteButton.type = "button";
-        deleteButton.className = "small-btn danger";
+        deleteButton.className = "btn btn-danger btn-sm small-btn";
         deleteButton.textContent = "Удалить";
         deleteButton.addEventListener("click", (function (name) {
             return function () {
@@ -938,7 +942,7 @@ export function renderAdminOrders(view) {
         let stage = view.cards[i].stage;
 
         let card = document.createElement("div");
-        card.className = "admin-order-card";
+        card.className = "admin-order-card card";
 
         let head = document.createElement("div");
         head.className = "admin-order-head";
@@ -995,7 +999,7 @@ export function renderAdminOrders(view) {
         stageRow.appendChild(badge);
 
         let stageSelect = document.createElement("select");
-        stageSelect.className = "stage-select";
+        stageSelect.className = "input stage-select";
 
         for (let j = 0; j < FULFILLMENT_STATUSES.length; j++) {
             let option = document.createElement("option");
@@ -1013,7 +1017,7 @@ export function renderAdminOrders(view) {
 
         let applyButton = document.createElement("button");
         applyButton.type = "button";
-        applyButton.className = "small-btn";
+        applyButton.className = "btn btn-primary btn-sm small-btn";
         applyButton.textContent = "Применить стадию";
         applyButton.disabled = view.orderAdminLoadError;
         applyButton.addEventListener("click", (function (orderId, selectRef) {
@@ -1071,7 +1075,7 @@ export function renderAnalytics(view) {
     for (let i = 0; i < data.top.length; i++) {
         let item = data.top[i];
         let row = document.createElement("div");
-        row.className = "top-row";
+        row.className = "top-row card";
 
         let rank = document.createElement("span");
         rank.className = "top-rank";
