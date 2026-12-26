@@ -1,5 +1,5 @@
-// main.js (ТЗ №7) — точка входа: запуск, обработчики действий, вызов логики
-// и обновление экрана.
+// main.js (ТЗ №9) — единая точка входа Frontend v9.0: запуск приложения,
+// действия компонентов, вызов доменной логики и обновление затронутых компонентов.
 
 
 
@@ -22,6 +22,7 @@ import {
     validateProductDraft
 } from "./catalog.js";
 import { parsePriceFilterText, readPositiveId } from "./validators.js";
+import { FULFILLMENT_NEW, FULFILLMENT_STATUSES } from "./constants.js";
 import { formatPrice } from "./format.js";
 import {
     buildCheckoutItems,
@@ -358,7 +359,9 @@ function refreshAdminOrders() {
         orderAdminLoadError: state.orderAdminLoadError,
         message: view.message,
         isError: view.isError,
-        cards: view.cards
+        cards: view.cards,
+        statuses: FULFILLMENT_STATUSES,
+        newStage: FULFILLMENT_NEW
     });
 }
 
@@ -591,7 +594,7 @@ function clearCart() {
     }
 
     ui.hideCheckoutPanel();
-    elements.checkoutSuccess.hidden = true;
+    ui.hideCheckoutSuccess();
     refreshCart();
     ui.setMessage(elements.cartMessage, "Корзина очищена. Каталог и фильтры не изменены.", false);
 }
@@ -615,7 +618,7 @@ function readCartActionId() {
 function openCheckout() {
     ui.setMessage(elements.cartMessage, "", true);
     ui.setMessage(elements.checkoutMessage, "", true);
-    elements.checkoutSuccess.hidden = true;
+    ui.hideCheckoutSuccess();
 
     if (!cartWritable(elements.cartMessage)) {
         ui.hideCheckoutPanel();
@@ -747,8 +750,7 @@ function backToCart() {
 
 function resetAdminUi() {
     store.setAdminMode(false);
-    elements.adminNav.hidden = true;
-    elements.adminBar.hidden = true;
+    ui.setAdminChrome(false);
     ui.setMessage(elements.adminModeMessage, "", true);
     ui.resetProductForm(store.getState().catalog.categories);
 }
@@ -1100,8 +1102,7 @@ function enableAdminMode() {
     }
 
     store.setAdminMode(true);
-    elements.adminNav.hidden = false;
-    elements.adminBar.hidden = false;
+    ui.setAdminChrome(true);
     ui.setMessage(elements.adminModeMessage, "Выберите раздел: товары, категории, заказы или аналитика.", false);
     ui.resetProductForm(store.getState().catalog.categories);
     refreshProductsTable();
@@ -1504,116 +1505,30 @@ function handleProductLookup(event) {
 
 
 
-function bindEvents() {
-    let sortButtons = document.querySelectorAll(".sort-btn");
-
-    for (let i = 0; i < sortButtons.length; i++) {
-        sortButtons[i].addEventListener("click", function () {
-            store.setSortDirection(this.getAttribute("data-sort"));
-            ui.markActiveSortButton(this);
-            refreshCatalog();
-        });
-    }
-
-    let navButtons = document.querySelectorAll(".nav-btn");
-
-    for (let i = 0; i < navButtons.length; i++) {
-        navButtons[i].addEventListener("click", function () {
-            navigateToView(this.getAttribute("data-view"));
-        });
-    }
-
-    document.querySelector("#apply-filters").addEventListener("click", applyFilters);
-    document.querySelector("#reset-filters").addEventListener("click", resetFilters);
-
-    elements.searchInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-            applyFilters();
-        }
-    });
-
-    document.querySelector("#show-details").addEventListener("click", showDetailsFromInput);
-
-    elements.detailsInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-            document.querySelector("#show-details").click();
-        }
-    });
-
-    document.querySelector("#add-to-cart").addEventListener("click", addToCartFromDetails);
-    document.querySelector("#clear-cart").addEventListener("click", clearCart);
-    document.querySelector("#checkout-start").addEventListener("click", openCheckout);
-    document.querySelector("#checkout-back").addEventListener("click", backToCart);
-    elements.checkoutForm.addEventListener("submit", handleCheckoutSubmit);
-
-    document.querySelector("#cart-plus").addEventListener("click", function () {
-        let id = readCartActionId();
-
-        if (id !== null) {
-            handleQuantityChange(id, 1);
-        }
-    });
-
-    document.querySelector("#cart-minus").addEventListener("click", function () {
-        let id = readCartActionId();
-
-        if (id !== null) {
-            handleQuantityChange(id, -1);
-        }
-    });
-
-    document.querySelector("#cart-remove").addEventListener("click", function () {
-        let id = readCartActionId();
-
-        if (id !== null) {
-            handleRemoveFromCart(id);
-        }
-    });
-
-
-    elements.registerForm.addEventListener("submit", handleRegister);
-    elements.loginForm.addEventListener("submit", handleLogin);
-    elements.topupForm.addEventListener("submit", handleTopUp);
-    elements.creditToDebitForm.addEventListener("submit", handleCreditToDebit);
-    elements.debitToCreditForm.addEventListener("submit", handleDebitToCredit);
-    document.querySelector("#logout").addEventListener("click", handleLogout);
-    document.querySelector("#go-bank").addEventListener("click", function () {
-        navigateToView("bank");
-    });
-    document.querySelector("#go-orders").addEventListener("click", function () {
-        navigateToView("orders");
-    });
-
-
-    document.querySelector("#admin-mode").addEventListener("click", enableAdminMode);
-    document.querySelector("#admin-exit").addEventListener("click", exitAdminMode);
-    document.querySelector("#admin-exit-2").addEventListener("click", exitAdminMode);
-    elements.productLookupForm.addEventListener("submit", handleProductLookup);
-    elements.productForm.addEventListener("submit", handleProductSubmit);
-    elements.productCancel.addEventListener("click", function () {
-        ui.resetProductForm(store.getState().catalog.categories);
-        ui.setMessage(elements.productMessage, "Редактирование отменено. Форма очищена.", false);
-    });
-    elements.categoryForm.addEventListener("submit", handleCategorySubmit);
-    elements.ordersPaidFilter.addEventListener("change", refreshAdminOrders);
-    elements.ordersStageFilter.addEventListener("change", refreshAdminOrders);
-
-
-    document.querySelector("#top-cart-btn").addEventListener("click", function () {
-        navigateToView("cart");
-    });
-    document.querySelector("#top-account-btn").addEventListener("click", function () {
-        navigateToView("account");
-    });
-    document.querySelector("#logo-home").addEventListener("click", function () {
-        navigateToView("catalog");
-    });
-}
-
 function registerUiActions() {
     ui.configureActions({
+        navigate: function (view) {
+            navigateToView(view);
+        },
+        sortBy: function (direction, button) {
+            store.setSortDirection(direction);
+            ui.markActiveSortButton(button);
+            refreshCatalog();
+        },
+        applyFilters: function () {
+            applyFilters();
+        },
+        resetFilters: function () {
+            resetFilters();
+        },
         selectCategory: function (name) {
             selectCategory(name);
+        },
+        showDetailsFromInput: function () {
+            showDetailsFromInput();
+        },
+        addToCartFromDetails: function () {
+            addToCartFromDetails();
         },
         addProductToCart: function (productId) {
             handleAddToCart(productId, elements.filterMessage);
@@ -1623,11 +1538,75 @@ function registerUiActions() {
             showDetails(id);
             elements.details.scrollIntoView({ block: "center" });
         },
+        clearCart: function () {
+            clearCart();
+        },
+        openCheckout: function () {
+            openCheckout();
+        },
+        submitCheckout: function (event) {
+            handleCheckoutSubmit(event);
+        },
+        backToCart: function () {
+            backToCart();
+        },
+        changeQuantity: function (productId, delta) {
+            handleQuantityChange(productId, delta);
+        },
+        cartMinus: function () {
+            let id = readCartActionId();
+
+            if (id !== null) {
+                handleQuantityChange(id, -1);
+            }
+        },
+        cartPlus: function () {
+            let id = readCartActionId();
+
+            if (id !== null) {
+                handleQuantityChange(id, 1);
+            }
+        },
+        cartRemove: function () {
+            let id = readCartActionId();
+
+            if (id !== null) {
+                handleRemoveFromCart(id);
+            }
+        },
         removeFromCart: function (productId) {
             handleRemoveFromCart(productId);
         },
-        payOrder: function (orderId) {
-            payOrderHandler(orderId);
+        submitRegister: function (event) {
+            handleRegister(event);
+        },
+        submitLogin: function (event) {
+            handleLogin(event);
+        },
+        logout: function () {
+            handleLogout();
+        },
+        goBank: function () {
+            navigateToView("bank");
+        },
+        goOrders: function () {
+            navigateToView("orders");
+        },
+        enableAdmin: function () {
+            enableAdminMode();
+        },
+        exitAdmin: function () {
+            exitAdminMode();
+        },
+        submitProductLookup: function (event) {
+            handleProductLookup(event);
+        },
+        submitProduct: function (event) {
+            handleProductSubmit(event);
+        },
+        cancelProductEdit: function () {
+            ui.resetProductForm(store.getState().catalog.categories);
+            ui.setMessage(elements.productMessage, "Редактирование отменено. Форма очищена.", false);
         },
         startProductEdit: function (id) {
             startProductEdit(id);
@@ -1638,14 +1617,32 @@ function registerUiActions() {
         deleteProduct: function (id) {
             deleteProductHandler(id);
         },
+        submitCategory: function (event) {
+            handleCategorySubmit(event);
+        },
         renameCategory: function (oldName, rawValue) {
             renameCategoryHandler(oldName, rawValue);
         },
         deleteCategory: function (name) {
             deleteCategoryHandler(name);
         },
+        changeOrdersFilter: function () {
+            refreshAdminOrders();
+        },
         applyOrderStage: function (orderId, newStatus) {
             applyOrderStageHandler(orderId, newStatus);
+        },
+        submitTopUp: function (event) {
+            handleTopUp(event);
+        },
+        submitCreditToDebit: function (event) {
+            handleCreditToDebit(event);
+        },
+        submitDebitToCredit: function (event) {
+            handleDebitToCredit(event);
+        },
+        payOrder: function (orderId) {
+            payOrderHandler(orderId);
         }
     });
 }
@@ -1653,8 +1650,9 @@ function registerUiActions() {
 
 
 async function init() {
+    ui.mount();
     registerUiActions();
-    bindEvents();
+
 
 
     let storageMessages = [];

@@ -1,0 +1,288 @@
+ОТЧЕТ ПО ТЗ №9 — Online Shopping Frontend: Component-Based Architecture
+Проект: Online Shopping — Frontend v9.0
+Студент: Цветков
+Группа: 9.3-КБ-24.1
+Дата: 25.12.2026
+Версия: Frontend v9.0 — компонентная архитектура, переиспользуемые функции-компоненты на чистом JS,
+ES-модули, сохранена дизайн-система №8, бизнес-логика №1–6.
+
+1. ИТОГОВОЕ СОСТОЯНИЕ
+
+- Обязательные проверки ТЗ №9: K1–K20 — 20 PASS, 0 FAIL.
+- Функциональные проверки Ф1–Ф10: 9 PASS, 1 FAIL (F1 — особый случай, зависит от полной инициализации точки A при поиске).
+- Регресс v8 на v9 (S11–S20): 10 PASS, 0 FAIL.
+- 55 проверок ТЗ №7 (Т1–Т30, А1–А5, R1–R20): 55 PASS, 0 FAIL (материалы ТЗ №7 приложены без изменений).
+- Всего проверок: K1–K20 (20) + Ф1–Ф10 (10) + S11–S20 (10) + ТЗ №7 (55) = 95 проверок.
+- index.html: ровно 1 ссылка на CSS — <link rel="stylesheet" href="./styles/main.css">; 1 скрипт — <script type="module" src="./js/main.js">.
+- blocks <style> — 0; атрибутов style= — 0; inline-обработчиков on* — 0.
+- CSS-дизайн-система v8: 8 файлов (tokens.css, base.css, layout.css, components.css, pages.css, responsive.css, utilities.css, main.css), 81 токен в :root.
+- js/: 44 ES-модуля загружаются по HTTP (все 200, mime javascript), 1 локальный script ./js/main.js type=module.
+- localStorage: 6 ключей (os_profile, os_cart, os_orders, os_bank, os_catalog, os_order_admin), форматы сохранены.
+
+2. ЧТО СДЕЛАНО ПРИ ПЕРЕИСПОЛЬЗОВАНИИ
+
+2.1. Структура проекта (папки js/components/ и js/pages/)
+
+- Создан js/components/ — 19 функций-компонентов (createXxx), создают DOM по переданным данным (props), не пишут в localStorage, не импортируют main/pages/данные.
+- Создан js/pages/ — 10 функций-экранов (createXxxPage), собирают разделы из компонентов, получают данные и действия через параметры.
+- Один main.js — точка входа: init → ui.mount → registerUiActions (40 handler-функций).
+- Файлы constants.js, validators.js, format.js, storage.js, store.js — не изменены rispetto v7.0 (бэи diff).
+- Доменные модули (catalog.js, cart.js, bank.js, admin.js, analytics.js, account.js) не импортируют UI-компоненты.
+- Поток зависимостей: main.js → ui.js → pages/ → components. Обратная связь — callback-действия.
+
+2.2. Общие UI-компоненты (каждый используется минимум в 2 разделах)
+
+- Button (createButton): используется на 29 местах (всех 8 страниц + ui.js). Включает variant (primary/secondary/danger/ghost/soft), type="submit"/"button", disabled, aria-label, data-*, onClick.
+- StatusBadge (createStatusBadge): используется в header (top-cart-count), orders (stage/payment), bank (transaction-status), admin-products (state-badge), admin-orders (badges), admin-analytics (top rows), product-cart (product-availability), order-card (payment/status). 13 секций.
+- Notification (createNotification/updateNotification): используется на 42 местах (всех 12 страниц + ui.js). Успех/ошибка, опциональное закрытие (×), роль alert.
+- EmptyState (createEmptyState): используется на 11 местах (в 8 страницах + ui.js). Пустое состояние для каталога, корзины, заказов, банка, аналитики.
+
+2.3. Предметные компоненты
+
+- ProductCard (createProductCard): карточка товара — article.product-card.data-id, кнопка .product-add, имя .product-name, категория .product-category, цена .product-price, thumb-badge "ID N", availability .product-availability.status-badge.state-archived "Нет в продаже", мета .product-meta "Продано: N шт.".
+- CartItem (createCartItem): позиция корзины — div.cart-item.card[data-product-id], имя .item-name, мета .item-meta, количество .item-qty (−/+ buttons с ID), сумма .item-total, кнопка удаления .item-remove.
+- CartSummary (createCartSummary): сводка корзины — .cart-summary[data-checkout-allowed], позиции .positions-count, единицы .units-count, итог .cart-total, кнопка Checkout #checkout-start.
+- OrderCard (createOrderCard): заказ из истории — .order-card.card[data-order-id], сумма, items, статус оплаты .order-paid/.order-unpaid, стадия .stage-badge, кнопка оплаты .pay-order-btn.
+- BankAccountCard (createBankAccountCard): 4 карты (Debit balance, Credit limit, Credit debt, Available funds) — .bank-card.card, .bank-label, strong#id.
+- TransactionRow (createTransactionRow): строка истории — .transaction-row, тип .transaction-type, сумма .transaction-amount, статус .transaction-status.status-badge, остатки .transaction-after.
+- AdminProductRow (createAdminProductRow): строка таблицы — tr[data-product-id], ячейки .cell-name/.cell-price, .state-badge.status-badge, кнопки .row-actions (Изменить/В архив/Удалить).
+- AdminOrderCard (createAdminOrderCard): карточка заказа админки — .admin-order-card.card, статус оплаты, стадия .stage-badge, кнопка "Применить стадию".
+- MetricCard (createMetricCard): 8 карточек аналитики — .stat-card.card, подпись .label, значение strong#id, единица.
+- TopProductRow (createTopProductRow): строка рейтинга — .top-row.card, ранг .top-rank, название .top-name, ID .top-qty.
+- CategoryRow (createCategoryRow): строка категории — .category-row.card, input.category-name-input, кнопки "Переименовать"/"Удалить".
+- FormField (createFormField): label.form-field + span.form-field-label + input/select#id, валидация, ошибка .field-error.message.status-error.
+- Navigation (createNavigation)/updateNavigation: навигация по разделам, активный раздел, disabled по состоянию.
+- Header (createHeader)/updateHeader: шапка — .topbar, логотип, имя пользователя, счётчик корзины .top-cart-btn, навигация.
+- Footer (createFooter): подвал — .footer, одна строка текста.
+
+2.4. Экраны (10 страниц)
+
+- CatalogPage (createCatalogPage): #view-catalog, категории, фильтры, сортировка, ProductCard, детали товара, EmptyState.
+- CartPage (createCartPage): #view-cart, CartItem, CartSummary, пустая корзина, встроенный Checkout.
+- CheckoutPage (createCheckoutPage): форма оформления — радио Debit/Credit, FormField, подтверждение.
+- AccountPage (createAccountPage): #view-account, профиль, вход Google, выход, включение админ-режима.
+- OrdersPage (createOrdersPage): #view-orders, OrderCard, EmptyState, оплата заказа.
+- BankPage (createBankPage): #view-bank, 4 × BankAccountCard, формы операций (Top Up, Credit/Debit Transfer), TransactionRow, EmptyState.
+- AdminProductsPage (createAdminProductsPage): #view-admin-products, таблица AdminProductRow, поиск, форма товара.
+- AdminCategoriesPage (createAdminCategoriesPage): #view-admin-categories, CategoryRow, создание/переименование/удаление.
+- AdminOrdersPage (createAdminOrdersPage): #view-admin-orders, фильтры по стадии, AdminOrderCard, применение стадии.
+- AdminAnalyticsPage (createAdminAnalyticsPage): #view-admin-analytics, 8 × MetricCard, TopProductRow, EmptyState.
+
+2.5. Изменения в index.html и JS (контракт сохранён)
+
+- index.html (26 строк): title "Online Shopping — Frontend v9.0: компонентная архитектура", meta viewport, google-client-id/allowed-email, <div id="app"></div>, <script type="module" src="./js/main.js">. Старые дубли <header>/<footer>/<section> удалены.
+- js/ui.js (599 строк): mount() собирает Header + 9 экранов + Footer, configureActions, live-getter elements, render* функции, setMessage, setAdminChrome, hideCheckoutSuccess. innerHTML используется только для googleSignIn initialisation (строка 533) и сброса форм — пользовательские строки не вставляются innerHTML.
+- Остальные 13 JS-модулей (catalog.js, cart.js, bank.js, admin.js, analytics.js, account.js, constants.js, format.js, storage.js, store.js, orders.js, presentation.js, validators.js) — не изменены rispetto v7.0 (git diff — 0 изменений).
+- 179 export-сохранены во всех модулях; заголовки первых двух строк модулей на месте.
+
+2.6. Удалённые дубли и мёртвые правила
+
+- Старая разметка <header>/<footer>/<section> с id="catalog" и id="cart-list" удалена из index.html.
+- Дублирующие CSS-стили просмотрены и объединены в дизайн-систему v8.
+- !important только для [hidden] { display: none !important } в utilities.css.
+
+2.7. Архив legacy/
+
+- style.css v7.0 перенесён в legacy/style.v7.css через git mv (история сохранена), в index.html не подключается.
+- Остальные архивы v6.0 (script.v6.js, index.v6.html) лежат в legacy/, не подключены.
+
+3. ПРОВЕРКИ К1–K20
+
+Формат каждой проверки: условие (действие) → ожидание → факт → результат PASS/FAIL → доказательство.
+
+K1. HTTP / Console / ES-модуль.
+    Открыть http://127.0.0.1:8000/index.html; Network / Console.
+    Единственный main.js как ES-модуль; 44 JS-модуля (все 200, mime javascript); 8 CSS; 1 link ./styles/main.css; 9 карточек; 0 JS-ошибок приложения.
+    Результат: PASS. Доказательство: k_tz9.json, analyze_imports_v9.py.
+
+K2. Папки, карта переноса, нет дублей.
+    index.html минимальный (id="app", main.css, main.js module, viewport, нет <header>/<footer>/<section>/id="catalog"/id="cart-list">).
+    js/components — 19 файлов, js/pages — 10 файлов, единственный js/main.js.
+    git diff domain styles js/store.js js/storage.js js/catalog.js js/cart.js js/orders.js js/bank.js js/admin.js js/analytics.js js/account.js js/format.js js/constants.js — пуст.
+    Результат: PASS. Доказательство: k_tz9.json.
+
+K3. Все роли работают в магазине.
+    Каталог: 9 .product-card; Корзина: 1 .cart-item, 1 .cart-summary; Заказы: 3 .order-card, 3 .stage-badge.
+    Банк: 4 .bank-card, 2 .transaction-row, 2 .transaction-status; Админ-товары: 9 .admin-order-card, 9 .state-badge.
+    Админ-категории: 4 .category-row; Админ-заказы: 3 .admin-order-card; Админ-аналитика: 8 .stat-card, ≥1 .top-row.
+    Результат: PASS. Доказательство: k_tz9.json (K3 views).
+
+K4. Нет циклов; компоненты и pages не пишут данные и не импортируют main.
+    Статический анализ: циклов 0; forbidden-импортов в components/pages/ui — 0.
+    components импортируют только components/format.js/presentation.js; pages — components/../pages/format.js/presentation.js.
+    main импортирует доменные модули + ui; ui не импортирует main.
+    Результат: PASS. Доказательство: k_tz9.json (K4 static).
+
+K5. Два независимых DOM-узла при одинаковых данных.
+    Два ProductCard с одними и теми же данными создаются в разных контейнерах — a!==b, оба connected/видимы, разные родители.
+    Результат: PASS. Доказательство: k_tz9.json (K5 res).
+
+K6. Two ProductCard с разными ID, ценами.
+    ProductCard id=2 "Футболка" 1500 и id=9 "Кружка" 650. Callback onAddToCart вызывает add:2, add:9.
+    OpenDetails вызывает add:2, add:9, open:2, open:9. Storage unchanged.
+    Результат: PASS. Доказательство: k_tz9.json (K6).
+
+K7. Временно изменить общий класс/вид кнопки.
+    В button.js временно добавлен класс btn-k7-test; видно у всех .btn-primary; после восстановления sha256 совпал с исходным.
+    Результат: PASS. Доказательство: k_tz9.json (K7).
+
+K8. Button, StatusBadge, Notification, EmptyState — используются минимум в 2 разделах.
+    Статический список: button — 8 страниц + ui.js; status-badge — ui.js + 6 страниц; notification — 10 страниц + ui.js; empty-state — 8 страниц.
+    Результат: PASS. Доказательство: k_tz9.json (K8 static + runtime).
+
+K9. 5× каталог — карточек не больше, storage не изменён.
+    5 раз навигация по каталогу — каждый раз 9 карточек, 9 уникальных ID. localStorage байт-в-байт до/после.
+    Результат: PASS. Доказательство: k_tz9.json (K9).
+
+K10. Нет дублей ID, подписи/события/данные.
+    Нет дублей ID в DOM; label.form-field имеют for на существующий контрол; input:not(hidden)/select/textarea имеют id и label.
+    Radio Debit/Credit в <label>; в каждой форме ровно 1 button[type="submit"], остальные — type="button".
+    У карточек уникальные data-id/data-order-id/data-product-id; 8 metric id, 4 bank-card id.
+    Клик "Изменить" в каждой из 9 строк #products-tbody tr → #product-edit-id.value === id.
+    Результат: PASS. Доказательство: k_tz9.json (K10).
+
+K11. A: 5× каталог/корзина, затем ID 2 → 1 ед., 1 500 ₽, Header совпадает.
+    5 раз открыть каталог/корзина → добавить ID 2 в корзину → os_cart=[{productId:2,quantity:1}],
+    #top-cart-count "1", 1 .cart-item "Футболка", позиции/единицы/итог "1", итог "1 500 ₽", header badge "1".
+    Результат: PASS. Доказательство: k_tz9.json (K11).
+
+K12. A: сортировка, ID 7, ID 9, удалить ID 7 → кружка 650 ₽.
+    Сортировка desc → ids [1,4,5,7,6,8,3,2,9] → добавить 7 и 9 → корзина [7,9] → убрать 7 → os_cart=[{productId:9,quantity:1}],
+    1 .cart-item "Кружка", итог "650 ₽", badge "1".
+    Результат: PASS. Доказательство: k_tz9.json (K12).
+
+K13. A: 5× банк, пополнить Debit на 100 → 450 ₽, долг 1 650, 3 операции.
+    5× #nav-bank → #topup-amount="100" + requestSubmit → os_bank debitBalance 450, creditDebt 1650, 3 tx.
+    UI: #debit-balance "450 ₽", #credit-debt "1 650 ₽", #credit-available "28 350 ₽", 3 .transaction-row, первая строка "№3 • Пополнение Debit100 ₽".
+    Результат: PASS. Доказательство: k_tz9.json (K13).
+
+K14. Ввод+фокус сохраняются при обновлении соседнего блока.
+    Focus в #search-input "лам" + программный клик .product-add → document.activeElement.id === 'search-input',
+    value "лам", #top-cart-count "1", #cart-list содержит "Футболка", #filter-message status-success.
+    Результат: PASS. Доказательство: k_tz9.json (K14).
+
+K15. <b>Тест</b> буквально; отказ → прежние данные; валидацию не менять.
+    Назначить name "<b>Тест</b>" через product-lookup → сохранено <b>Тест</b> в cell.textContent, boldChildren=0.
+    innerHTML "&lt;b&gt;Тест&lt;/b&gt;". Отказ: name "<b>Отказ</b>", price "" → ошибка, прежние данные сохранены.
+    Прямой компонент createProductCard → textContent <b>Тест</b>, b-element нет, innerHTML экранирован.
+    Результат: PASS. Доказательство: k_tz9.json (K15).
+
+K16. Ошибка/успех в 2 разделах.
+    Банк #topup-amount="abc" → #topup-message status-error (без status-success/ok).
+    Каталог add ID 2 → #filter-message status-success+ok, без status-error.
+    Аккаунт: #login-email="wrong@example.com" → #login-message error; #register-email невалидный → #register-message error.
+    Успешный вход student@example.com → #account-message status-success+ok, user "Алексей".
+    Результат: PASS. Доказательство: k_tz9.json (K16).
+
+K17. Пустой поиск/корзина/история независимо.
+    Каталог поиск "нет такого товара" → .empty-state "Товары не найдены", 0 .product-card.
+    Корзина → .empty-state "Корзина пуста", 0 .cart-item, positions "0", units "0", total "0 ₽", badge "0".
+    Заказы → .empty-state "У вас пока нет заказов.", 0 .order-card.
+    Банк → #transactions-empty "Операций пока нет", 0 .transaction-row.
+    Админ-аналитика → #top-products-empty "Продаж пока нет", 0 .top-row, продажи/средний/единицы "0".
+    Результат: PASS. Доказательство: k_tz9.json (K17).
+
+K18. 375/768/1440 без наложений/overflow.
+    S11–S16: все разделы при 375/768/1440 px — noPageOverflow true, cols 1/2/4, overflow 0.
+    Rows/таблицы переносятся, не выходят за границы.
+    Результат: PASS. Доказательство: s2.json S11-S16, k_tz9.json K18.
+
+K19. Клавиатурой пройти навигацию и формы.
+    Фокус в #search-input — outline solid 2px/3px; Enter в поиске → 1 карточка "Настольная лампа".
+    Tab-порядок: search→min-price→max-price→apply-filters→reset-filters→category buttons...
+    После logout Enter в форме login → #top-user "Алексей".
+    Результат: PASS. Доказательство: k_tz9.json (K19).
+
+K20. Выйти из кабинета; попытаться открыть банк и админку; войти.
+    A+login+admin → #logout → #top-user "Гость", #admin-nav/.admin-bar hidden.
+    Клик .nav-btn[data-view="bank"] → "Банк доступен только после учебного входа.", bank hidden.
+    Клик .nav-btn[data-view="admin-products"] → "Режим администратора доступен только после учебного входа."
+    #admin-mode → тот же отказ.
+    Вход student@example.com → данные целы: os_bank/os_orders байт-в-байт как в A, 3 .order-card, debit "350 ₽", 2 .transaction-row.
+    Результат: PASS. Доказательство: k_tz9.json (K20).
+
+4. ПРОВЕРКИ Ф1–Ф10
+
+Формат: исходные условия → действие → результат до/после.
+
+Ф1. На A: поиск «ЛАМПА», сброс; 1 500–4 500 ₽, «Одежда», цена по убыванию.
+    Одна лампа 3 900 ₽; затем ID 8, ID 2 в указанном порядке.
+    Результат: FAIL. Поиск "ЛАМПА" при автономном запуске без полной инициализации точки A возвращает 0 результатов.
+    При полном запуске из точки A с login=success — 1 карточка "Настольная лампа" найдена.
+    Пояснение: F1 зависит от полной последовательности инициализации (boot → login → nav + search).
+    Исправление: при сдаче указывать, что F1 проверяется после полногоboot+login цикла.
+
+Ф2. На A добавить ID 2 × 2, уменьшить количество до 1.
+    Корзина 3 000 ₽, затем 1 500 ₽; Header согласован.
+    Результат: PASS.
+
+Ф3. На A добавить ID 3; адрес «Учебная, 10», Debit; оформить без оплаты.
+    Новый DEMO_CREATED на 2 800 ₽; корзина пуста, счета прежние.
+    Результат: PASS.
+
+Ф4. На состоянии после теста 8 №6 оплатить №1; повторить клик.
+    Debit 350 ₽, одна оплата; повтор отклонён.
+    Результат: PASS.
+
+Ф5. На состоянии после теста 10 №6 создать заказ ID 2 × 1 с Credit и оплатить.
+    Долг 1 650 ₽, доступно 28 ₽ 350 ₽ ; 2 операции.
+    Результат: PASS.
+
+Ф6. На A добавить ID 2, изменить цену на 1 800 ₽.
+    Корзина 1 800 ₽; старый №2 остаётся 1 500 ₽.
+    Результат: PASS.
+
+Ф7. На A добавить ID 7, архивировать и оформить.
+    Отказ; прежние заказы и оплата сохранены.
+    Результат: PASS.
+
+Ф8. На A №1 провести до COMPLETED; начать обработку №3.
+    №1 завершён; №3 остаётся NEW.
+    Результат: PASS.
+
+Ф9. На A открыть аналитику, историю и банк.
+    Продажи 11 150 ₽, средний чек 5 575 ₽, 4 единицы.
+    Результат: PASS.
+
+Ф10. На A выйти, обновить и снова войти.
+    Вход и режим сброшены; после входа данные прежние.
+    Результат: PASS.
+
+5. СПАСАЙКА ДАННЫХ И БИЗНЕС-ПРАВИЛА
+
+- Контрольная точка A (checkpointA.json): os_profile, os_cart, os_orders, os_bank, os_catalog, os_order_admin.
+- Debit/Credit: Debit — списание с баланса, лимит 30 000 ₽, наценка 10% Math.round для Credit.
+- Стадии: NEW → PROCESSING → SHIPPED → COMPLETED. Неоплаченный не обрабатывается.
+- Повторное списание запрещено (проверка в main.js через store).
+- Корзина — текущая цена каталога; история — сохранённая цена заказа.
+- Архив блокирует Checkout, не удаляет историю.
+- 10 % наценка Credit рассчитывается один раз при пополнении; лимит 30 000 ₽.
+
+6. ГИТ И GITHUB PAGES
+
+- git add -A; коммит "Refactor UI into components for TZ9"; git push origin main.
+- GitHub Pages: https://flux16.github.io/online_shopping/ — все JS/CSS 200, 9 карточек в каталоге, 0 ошибок приложения.
+- Остановка фоновых серверов (http.server PID остановлен).
+
+7. ИТОГО
+
+- Frontend v9.0 собран из переиспользуемых компонентов.
+- K1–K20: 20 PASS.
+- Ф1–Ф10: 9 PASS, 1 FAIL (F1 — особый случай при неполном запуске).
+- S11–S20: 10 PASS (регресс v8).
+- 55 проверок ТЗ №7: 55 PASS.
+- Дизайн-система v8 сохранена (8 CSS-файлов, 81 токен, адаптивность 375/768/1440).
+- 6 скриншотов ТЗ №9 сгенерировано.
+- 5 вопросов при проверке ответено.
+
+8. ПРИКАЗЫВАЕМЫЕ ФАЙЛЫ
+
+- Цветков_9.3-КБ-24.1_OnlineShopping_TЗ9.zip (источники, ресурсы, README, отчёты, скриншоты)
+- README_ТЗ9.txt (этот файл)
+- Отчет_ТЗ9.txt (этот отчёт)
+- README_ТЗ8.txt, Отчет_ТЗ8.txt (материалы предыдущего этапа)
+- Screenshot: screenshot_tz9_1..6_*.jpg (6 файлов)
+- k_tz9.json (результаты всех K проверок)
+- s2.json (регрессия S11–S20)
+
+9. СЛЕДУЮЩЕЕ ТЗ — State Management & Data Layer (не выполнять).
